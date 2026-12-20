@@ -29,6 +29,9 @@ dependencies = [
     "prometheus-client>=0.21.0",
 ]
 
+[project.scripts]
+cupel = "cupel.cli:app"
+
 [project.optional-dependencies]
 dl = ["torch>=2.4.0"]
 nlp = ["transformers>=4.45.0"]
