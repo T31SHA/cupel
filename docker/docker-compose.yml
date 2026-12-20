@@ -1,0 +1,72 @@
+services:
+  cupel-api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: cupel-api
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      PORT: "8000"
+      CUPEL_DATA_DIR: /app/data/pit
+      CUPEL_ARTIFACTS_DIR: /app/artifacts
+      CUPEL_API_KEY: "${CUPEL_API_KEY:-}"
+    volumes:
+      - ../data:/app/data
+      - ../artifacts:/app/artifacts
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: cupel-prometheus
+    profiles: ["ops"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=30d"
+    depends_on:
+      - cupel-api
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: cupel-grafana
+    profiles: ["ops"]
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-cupel-local}"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: cupel-timescaledb
+    profiles: ["ops"]
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-cupel}"
+      POSTGRES_USER: "${POSTGRES_USER:-cupel}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-cupel-local}"
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  timescaledb_data:
