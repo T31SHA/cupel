@@ -1,0 +1,17 @@
+{
+  "gate_name": "hard_gate_3",
+  "passed": false,
+  "metrics": {
+    "base_sharpe": 0.29086,
+    "enhanced_sharpe": 0.292266,
+    "sharpe_lift": 0.001407,
+    "base_max_drawdown": -0.29828,
+    "enhanced_max_drawdown": -0.273537,
+    "maxdd_reduction_pct": 0.082952
+  },
+  "thresholds": {
+    "min_sharpe_lift": 0.15,
+    "min_maxdd_reduction_pct": 0.15
+  },
+  "details": "FAIL: Sharpe lift +0.001 (< +0.15) and MaxDD reduction 8.3% (< 15.0%)"
+}

@@ -1,0 +1,205 @@
+{
+  "as_of": "2023-12-29",
+  "weights": [
+    {
+      "date": "2023-12-29",
+      "permaticker": 100022,
+      "ticker": "EQEN22",
+      "target_weight": 0.04999,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100059,
+      "ticker": "EQHE59",
+      "target_weight": 0.04999,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100030,
+      "ticker": "EQEN30",
+      "target_weight": 0.04999,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100013,
+      "ticker": "EQCO13",
+      "target_weight": 0.034202,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100040,
+      "ticker": "EQUT40",
+      "target_weight": 0.030936,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100051,
+      "ticker": "EQHE51",
+      "target_weight": 0.04999,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100024,
+      "ticker": "EQUT24",
+      "target_weight": 0.04999,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100028,
+      "ticker": "EQIN28",
+      "target_weight": 0.04935,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100055,
+      "ticker": "EQMA55",
+      "target_weight": 0.04999,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100037,
+      "ticker": "EQCO37",
+      "target_weight": 0.04999,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100019,
+      "ticker": "EQHE19",
+      "target_weight": 0.01,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100031,
+      "ticker": "EQMA31",
+      "target_weight": 0.04999,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100046,
+      "ticker": "EQEN46",
+      "target_weight": 0.04999,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100042,
+      "ticker": "EQFI42",
+      "target_weight": 0.04999,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100039,
+      "ticker": "EQMA39",
+      "target_weight": 0.024633,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100043,
+      "ticker": "EQHE43",
+      "target_weight": 0.017603,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100012,
+      "ticker": "EQIN12",
+      "target_weight": 0.031,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100041,
+      "ticker": "EQTE41",
+      "target_weight": 0.032671,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100049,
+      "ticker": "EQTE49",
+      "target_weight": 0.004799,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100057,
+      "ticker": "EQTE57",
+      "target_weight": 0.020029,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100029,
+      "ticker": "EQCO29",
+      "target_weight": 0.000931,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100018,
+      "ticker": "EQFI18",
+      "target_weight": 0.012988,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100058,
+      "ticker": "EQFI58",
+      "target_weight": 0.021282,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100034,
+      "ticker": "EQFI34",
+      "target_weight": 0.009677,
+      "side": "long",
+      "is_hedge": false
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 200001,
+      "ticker": "SPY",
+      "target_weight": -0.30298,
+      "side": "short",
+      "is_hedge": true
+    }
+  ]
+}

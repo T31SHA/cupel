@@ -21,6 +21,7 @@
         <nav>
           <a href="#what">What it is</a>
           <a href="#gates">Gate results</a>
+          <a href="dashboard.html">Dashboard</a>
           <a href="#cli">Offline CLI</a>
         </nav>
       </div>
@@ -37,9 +38,13 @@
           ready.
         </p>
         <p class="banner">
-          This hostname serves a static explanation page. The FastAPI analytics
-          portal and the Streamlit Quant Lab run locally with the CLI. They are
-          not hosted on Netlify.
+          This hostname serves a static explanation page and a
+          <a href="dashboard.html">static dashboard</a> of synthetic offline
+          pipeline artifacts. The FastAPI analytics portal and the Streamlit
+          Quant Lab run locally with the CLI. They are not hosted on Netlify.
+        </p>
+        <p class="hero-cta">
+          <a class="button" href="dashboard.html">Open the offline dashboard</a>
         </p>
       </section>
 
@@ -123,7 +128,9 @@
                 also FAIL: Sharpe 0.088, DSR 0.607, PBO 0.562, FF5 t −0.285.
                 Thresholds remain Sharpe ≥ 1.0, DSR ≥ 0.95, PBO ≤ 0.10, FF5 t ≥ 2.5.
                 Vault Sharpe is diagnostic only (<code>run-e2e</code> 0.890; Phase 1
-                pipeline 0.917).
+                pipeline 0.917). See the
+                <a href="dashboard.html">dashboard</a> for the latest published
+                synthetic offline artifact figures.
               </td>
             </tr>
             <tr>
@@ -174,6 +181,8 @@ uv run cupel status</pre>
           host: <code>uv run cupel serve-api --host 0.0.0.0 --port 8000</code>
           for the FastAPI portal, and
           <code>uv sync --extra ui</code> plus Streamlit for the Quant Lab.
+          The public dashboard is a static snapshot of offline artifacts, not
+          those local apps.
         </p>
       </section>
     </main>
@@ -181,7 +190,7 @@ uv run cupel status</pre>
     <footer class="site-footer">
       <div class="wrap">
         <span>Source: T31SHA/cupel on GitHub</span>
-        <span>Static Netlify publish · Python CLI stays local</span>
+        <span>Static Netlify publish · Python CLI stays local · <a href="dashboard.html">Dashboard</a></span>
       </div>
     </footer>
   </body>

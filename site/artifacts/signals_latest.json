@@ -1,0 +1,575 @@
+{
+  "as_of": "2023-12-29",
+  "signals": [
+    {
+      "date": "2023-12-29",
+      "permaticker": 100010,
+      "ticker": "DLST10",
+      "score": -0.5381698701477281,
+      "expected_return": -0.00013630666209257328,
+      "vol_20d": 0.2722188352203757,
+      "sector": "Financials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100011,
+      "ticker": "EQHE11",
+      "score": -0.2529963471254538,
+      "expected_return": -2.046326169859683e-05,
+      "vol_20d": 0.3394094852871231,
+      "sector": "Healthcare",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100012,
+      "ticker": "EQIN12",
+      "score": 0.5020554726230584,
+      "expected_return": 0.0008684505664056503,
+      "vol_20d": 0.3242715390376178,
+      "sector": "Industrials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100013,
+      "ticker": "EQCO13",
+      "score": 0.9514151151696942,
+      "expected_return": 0.0009033136087069429,
+      "vol_20d": 0.3032712071012734,
+      "sector": "Consumer Discretionary",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100014,
+      "ticker": "EQEN14",
+      "score": -0.1430101755663232,
+      "expected_return": -0.0001850615346693121,
+      "vol_20d": 0.3564709539528912,
+      "sector": "Energy",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100015,
+      "ticker": "EQMA15",
+      "score": -1.4434618934716723,
+      "expected_return": -0.0012877796045131906,
+      "vol_20d": 0.286601719861754,
+      "sector": "Materials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100016,
+      "ticker": "EQUT16",
+      "score": -1.45811523680075,
+      "expected_return": -0.0014407282800997312,
+      "vol_20d": 0.46461115525225455,
+      "sector": "Utilities",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100017,
+      "ticker": "EQTE17",
+      "score": -1.827853234022654,
+      "expected_return": -0.0013262564073988601,
+      "vol_20d": 0.32878409899992755,
+      "sector": "Technology",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100018,
+      "ticker": "EQFI18",
+      "score": 0.32774010990711877,
+      "expected_return": 0.0006454015797738705,
+      "vol_20d": 0.30082223592260504,
+      "sector": "Financials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100019,
+      "ticker": "EQHE19",
+      "score": 0.7725956047227359,
+      "expected_return": 0.0007876463865232489,
+      "vol_20d": 0.31164462247284735,
+      "sector": "Healthcare",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100020,
+      "ticker": "EQIN20",
+      "score": -0.5465114447591305,
+      "expected_return": -0.0001250425505269415,
+      "vol_20d": 0.23762586966458862,
+      "sector": "Industrials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100021,
+      "ticker": "EQCO21",
+      "score": -0.3228334125722929,
+      "expected_return": -9.114862426307379e-05,
+      "vol_20d": 0.38541117846153056,
+      "sector": "Consumer Discretionary",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100022,
+      "ticker": "EQEN22",
+      "score": 1.1857852850558166,
+      "expected_return": 0.0009279846553442524,
+      "vol_20d": 0.26202474421230565,
+      "sector": "Energy",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100023,
+      "ticker": "EQMA23",
+      "score": -0.20568552110503693,
+      "expected_return": -0.00028539330907858065,
+      "vol_20d": 0.4015766134603707,
+      "sector": "Materials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100024,
+      "ticker": "EQUT24",
+      "score": 0.8672090030948676,
+      "expected_return": 0.0009097477128447072,
+      "vol_20d": 0.3288911183758043,
+      "sector": "Utilities",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100025,
+      "ticker": "EQTE25",
+      "score": -0.29044499309240707,
+      "expected_return": -4.313565872647011e-05,
+      "vol_20d": 0.2786943094852937,
+      "sector": "Technology",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100026,
+      "ticker": "EQFI26",
+      "score": -0.20257206499718344,
+      "expected_return": 0.00014225203764228165,
+      "vol_20d": 0.271034940248626,
+      "sector": "Financials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100027,
+      "ticker": "EQHE27",
+      "score": -0.19192362767643079,
+      "expected_return": 3.4851799611124135e-05,
+      "vol_20d": 0.3715457835571482,
+      "sector": "Healthcare",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100028,
+      "ticker": "EQIN28",
+      "score": 0.844843479643948,
+      "expected_return": 0.0009729439386353874,
+      "vol_20d": 0.2611436784391949,
+      "sector": "Industrials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100029,
+      "ticker": "EQCO29",
+      "score": 0.34700272931900766,
+      "expected_return": 0.0003212260517187817,
+      "vol_20d": 0.2209910387884154,
+      "sector": "Consumer Discretionary",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100030,
+      "ticker": "EQEN30",
+      "score": 0.9830603797333195,
+      "expected_return": 0.000825800801796527,
+      "vol_20d": 0.28260783621104135,
+      "sector": "Energy",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100031,
+      "ticker": "EQMA31",
+      "score": 0.7634523078403164,
+      "expected_return": 0.0006062469967670799,
+      "vol_20d": 0.2693281218849182,
+      "sector": "Materials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100032,
+      "ticker": "EQUT32",
+      "score": -1.0251719695642167,
+      "expected_return": -0.0007558713628251049,
+      "vol_20d": 0.3763228153703748,
+      "sector": "Utilities",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100033,
+      "ticker": "EQTE33",
+      "score": -0.1815023090606491,
+      "expected_return": 4.564155566169242e-05,
+      "vol_20d": 0.3800414458269416,
+      "sector": "Technology",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100034,
+      "ticker": "EQFI34",
+      "score": 0.0001027421978679055,
+      "expected_return": 0.00031927786542925205,
+      "vol_20d": 0.27903710806978166,
+      "sector": "Financials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100035,
+      "ticker": "EQHE35",
+      "score": -0.4428967527815041,
+      "expected_return": -0.0001424041179998922,
+      "vol_20d": 0.2639901676364026,
+      "sector": "Healthcare",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100036,
+      "ticker": "EQIN36",
+      "score": -1.2837329112869849,
+      "expected_return": -0.0008139852747628687,
+      "vol_20d": 0.29289185048653676,
+      "sector": "Industrials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100037,
+      "ticker": "EQCO37",
+      "score": 0.8064831429778069,
+      "expected_return": 0.0007500812208546709,
+      "vol_20d": 0.2870697646807665,
+      "sector": "Consumer Discretionary",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100038,
+      "ticker": "EQEN38",
+      "score": -0.5594226583998552,
+      "expected_return": -0.0005868400660121436,
+      "vol_20d": 0.3275348734057246,
+      "sector": "Energy",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100039,
+      "ticker": "EQMA39",
+      "score": 0.5367513531582891,
+      "expected_return": 0.00046518225430565316,
+      "vol_20d": 0.2985434996650913,
+      "sector": "Materials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100040,
+      "ticker": "EQUT40",
+      "score": 0.9360568763525108,
+      "expected_return": 0.0010961587023034193,
+      "vol_20d": 0.37286636428275083,
+      "sector": "Utilities",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100041,
+      "ticker": "EQTE41",
+      "score": 0.44143986305237487,
+      "expected_return": 0.0007425210759358767,
+      "vol_20d": 0.43888234878071203,
+      "sector": "Technology",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100042,
+      "ticker": "EQFI42",
+      "score": 0.5697860208788457,
+      "expected_return": 0.0006072713618025685,
+      "vol_20d": 0.2104824554731784,
+      "sector": "Financials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100043,
+      "ticker": "EQHE43",
+      "score": 0.534682639669273,
+      "expected_return": 0.0006234472762686077,
+      "vol_20d": 0.3235146483702695,
+      "sector": "Healthcare",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100044,
+      "ticker": "EQIN44",
+      "score": -0.201430517101382,
+      "expected_return": 0.00017166176897385476,
+      "vol_20d": 0.3249101522428641,
+      "sector": "Industrials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100045,
+      "ticker": "EQCO45",
+      "score": -0.7367909428109006,
+      "expected_return": -0.00041289814523762784,
+      "vol_20d": 0.32233597673794306,
+      "sector": "Consumer Discretionary",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100046,
+      "ticker": "EQEN46",
+      "score": 0.6329508841791425,
+      "expected_return": 0.0004315216955180399,
+      "vol_20d": 0.23298370288673015,
+      "sector": "Energy",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100047,
+      "ticker": "EQMA47",
+      "score": -1.1705581945589976,
+      "expected_return": -0.0011489248711125466,
+      "vol_20d": 0.3139747481659935,
+      "sector": "Materials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100048,
+      "ticker": "EQUT48",
+      "score": -0.19165581780068694,
+      "expected_return": 2.4026163368618285e-05,
+      "vol_20d": 0.2543046421285976,
+      "sector": "Utilities",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100049,
+      "ticker": "EQTE49",
+      "score": 0.42425913165996293,
+      "expected_return": 0.0004556553006574456,
+      "vol_20d": 0.2764065796658314,
+      "sector": "Technology",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100050,
+      "ticker": "EQFI50",
+      "score": -1.1029416646390904,
+      "expected_return": -0.0005626517460216657,
+      "vol_20d": 0.25269066099369136,
+      "sector": "Financials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100051,
+      "ticker": "EQHE51",
+      "score": 0.8966141115058681,
+      "expected_return": 0.0006303826119830369,
+      "vol_20d": 0.22194240005980637,
+      "sector": "Healthcare",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100052,
+      "ticker": "EQIN52",
+      "score": -0.2561526328606007,
+      "expected_return": 0.00011896523198103923,
+      "vol_20d": 0.3294452630642154,
+      "sector": "Industrials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100053,
+      "ticker": "EQCO53",
+      "score": -0.18234246786603125,
+      "expected_return": 3.6772913953162297e-05,
+      "vol_20d": 0.3116970749536663,
+      "sector": "Consumer Discretionary",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100054,
+      "ticker": "EQEN54",
+      "score": -0.12137876225061683,
+      "expected_return": -0.0001915742632117649,
+      "vol_20d": 0.42285985685774846,
+      "sector": "Energy",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100055,
+      "ticker": "EQMA55",
+      "score": 0.8400825464269324,
+      "expected_return": 0.0008087366859413685,
+      "vol_20d": 0.32542911988170115,
+      "sector": "Materials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100056,
+      "ticker": "EQUT56",
+      "score": -0.5508218092273975,
+      "expected_return": -0.0002529668715517074,
+      "vol_20d": 0.3116368823547786,
+      "sector": "Utilities",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100057,
+      "ticker": "EQTE57",
+      "score": 0.36874715183290985,
+      "expected_return": 0.0005498582377422205,
+      "vol_20d": 0.3645225770885812,
+      "sector": "Technology",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100058,
+      "ticker": "EQFI58",
+      "score": 0.132438713422083,
+      "expected_return": 0.0005328412981680001,
+      "vol_20d": 0.3440736172215747,
+      "sector": "Financials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100059,
+      "ticker": "EQHE59",
+      "score": 1.0657191124693373,
+      "expected_return": 0.001115656911485538,
+      "vol_20d": 0.341496114492785,
+      "sector": "Healthcare",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 100060,
+      "ticker": "EQIN60",
+      "score": -0.16892434088668426,
+      "expected_return": 0.0001755294421025914,
+      "vol_20d": 0.2796508421549408,
+      "sector": "Industrials",
+      "model_id": "gbdt_ensemble_e2e"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 200002,
+      "ticker": "EZA",
+      "score": -0.1118545548403648,
+      "expected_return": -0.0004474182193614592,
+      "vol_20d": 0.18,
+      "sector": "Materials",
+      "model_id": "cupel_geo_v1"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 200003,
+      "ticker": "AFK",
+      "score": -0.3495136626990283,
+      "expected_return": -0.001398054650796113,
+      "vol_20d": 0.18,
+      "sector": "Financials",
+      "model_id": "cupel_geo_v1"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 200004,
+      "ticker": "GLD",
+      "score": 0.06863183632486766,
+      "expected_return": 0.00027452734529947065,
+      "vol_20d": 0.18,
+      "sector": "Materials",
+      "model_id": "cupel_geo_v1"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 200005,
+      "ticker": "DBC",
+      "score": -0.005883110218489307,
+      "expected_return": -2.353244087395723e-05,
+      "vol_20d": 0.18,
+      "sector": "Energy",
+      "model_id": "cupel_geo_v1"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 200006,
+      "ticker": "DBA",
+      "score": 0.1975027068843482,
+      "expected_return": 0.0007900108275373928,
+      "vol_20d": 0.18,
+      "sector": "Materials",
+      "model_id": "cupel_geo_v1"
+    },
+    {
+      "date": "2023-12-29",
+      "permaticker": 200007,
+      "ticker": "EWZ",
+      "score": 0.12656233038658807,
+      "expected_return": 0.0005062493215463523,
+      "vol_20d": 0.18,
+      "sector": "Financials",
+      "model_id": "cupel_geo_v1"
+    }
+  ]
+}
