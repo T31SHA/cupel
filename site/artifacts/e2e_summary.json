@@ -1,0 +1,27 @@
+{
+  "as_of": "2023-12-29",
+  "data_dir": "data/pit",
+  "artifacts_dir": "artifacts",
+  "phase0_passed": true,
+  "phase1_net_sharpe": 0.2909,
+  "phase1_dsr": 0.8251,
+  "phase1_pbo": 0.6331,
+  "phase1_gate_passed": false,
+  "phase3_vol_regime": "NORMAL",
+  "phase3_vol_throttle": 0.85,
+  "phase3_signals_count": 57,
+  "phase3_gate_passed": false,
+  "phase2_positions": 25,
+  "phase2_fills": 23,
+  "phase2_nav_after": 19988.42,
+  "phase2_gate_passed": false,
+  "artifacts": [
+    "gate1_report.json",
+    "gate2_report.json",
+    "gate3_report.json",
+    "signals_latest.json",
+    "portfolio_target.json",
+    "kill_switch.json",
+    "e2e_summary.json"
+  ]
+}

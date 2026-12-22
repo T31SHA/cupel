@@ -3,5 +3,5 @@
 # Production publishes the static public site only. The Python package,
 # tests, and CLI stay in the repository; they are not a Netlify runtime.
 [build]
-  command = "test -f site/index.html && test -f site/styles.css"
+  command = "test -f site/index.html && test -f site/styles.css && test -f site/dashboard.html"
   publish = "site"

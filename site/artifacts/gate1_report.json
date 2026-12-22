@@ -1,0 +1,26 @@
+{
+  "gate_name": "hard_gate_1",
+  "passed": false,
+  "metrics": {
+    "net_sharpe": 0.29091522837305106,
+    "cagr": 0.02326357667979484,
+    "max_drawdown": -0.29828035734025327,
+    "dsr": 0.8251416827797267,
+    "pbo": 0.6331168831168831,
+    "n_eff_trials": 1.1168974132894807,
+    "ff5_alpha_tstat": 0.5183654842161738,
+    "annual_turnover": 8.813979937898445,
+    "cpcv_n_paths": 15.0,
+    "cpcv_mean_ic": 0.009495184867270166,
+    "cpcv_purge_days": 10.0,
+    "cpcv_embargo_days": 21.0,
+    "vault_net_sharpe": 0.8903828306102756
+  },
+  "thresholds": {
+    "min_sharpe": 1.0,
+    "min_dsr": 0.95,
+    "max_pbo": 0.1,
+    "min_ff5_tstat": 2.5
+  },
+  "details": "Hard Gate 1 failed: net_sharpe 0.291 < 1.000; dsr 0.8251 < 0.9500; pbo 0.6331 > 0.1000; ff5_alpha_tstat 0.518 < 2.500 Vault evaluated once from 2024-01-01: net_sharpe=0.890."
+}

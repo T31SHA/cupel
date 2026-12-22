@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cupel — synthetic offline dashboard</title>
+    <meta
+      name="description"
+      content="Static Cupel dashboard of synthetic offline artifacts."
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231a1814'/%3E%3Cpath d='M8 22c4-10 12-10 16 0' fill='none' stroke='%23c9844a' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='12' r='2.2' fill='%23c9844a'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap wrap-wide">
+        <div class="brand">Cu<span>pel</span></div>
+        <nav>
+          <a href="index.html">Home</a>
+          <a href="#gates">Gates</a>
+          <a href="#signals">Signals</a>
+          <a href="#portfolio">Portfolio</a>
+          <a href="#risk">Risk</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap wrap-wide">
+      <section class="hero">
+        <p class="kicker">Static dashboard · synthetic offline output</p>
+        <h1>Offline pipeline snapshot.</h1>
+        <p class="lede">
+          This page publishes the JSON artifacts from
+          <code>uv run cupel init-synthetic</code> and
+          <code>uv run cupel run-e2e</code>. Every figure below is
+          synthetic offline output. Gate thresholds were not changed.
+        </p>
+        <p class="banner">
+          This hostname serves static files only. The FastAPI analytics portal
+          and the Streamlit Quant Lab still run locally with the CLI. They are
+          not hosted on Netlify.
+        </p>
+        <p class="note">
+          Snapshot as-of <code>2023-12-29</code>.
+          Raw artifacts:
+          <a href="artifacts/e2e_summary.json">e2e_summary.json</a>,
+          <a href="artifacts/gate1_report.json">gate1_report.json</a>,
+          <a href="artifacts/gate2_report.json">gate2_report.json</a>,
+          <a href="artifacts/gate3_report.json">gate3_report.json</a>,
+          <a href="artifacts/signals_latest.json">signals_latest.json</a>,
+          <a href="artifacts/portfolio_target.json">portfolio_target.json</a>,
+          <a href="artifacts/kill_switch.json">kill_switch.json</a>.
+        </p>
+      </section>
+
+      <section class="dash-section" id="gates">
+        <h2>Hard Gate results</h2>
+        <p class="note">Every figure in this section is synthetic offline output.</p>
+        <div class="figure-grid">
+          <div class="figure"><span class="figure-value">PASS</span><span class="figure-label">Hard Gate 0</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">FAIL</span><span class="figure-label">Hard Gate 1</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">FAIL</span><span class="figure-label">Hard Gate 2</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">FAIL</span><span class="figure-label">Hard Gate 3</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">0.290915228373</span><span class="figure-label">Gate 1 net Sharpe</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">0.82514168278</span><span class="figure-label">Gate 1 DSR</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">0.633116883117</span><span class="figure-label">Gate 1 PBO</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">0.518365484216</span><span class="figure-label">Gate 1 FF5 t-stat</span><span class="figure-src">synthetic offline output</span></div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Gate</th>
+              <th>Result</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Hard Gate 0</td>
+              <td><span class="badge pass">PASS</span></td>
+              <td>synthetic offline output · PIT audit and e2e_summary.phase0_passed</td>
+            </tr>
+            <tr>
+              <td>Hard Gate 1</td>
+              <td><span class="badge fail">FAIL</span></td>
+              <td>synthetic offline output · gate1_report.json</td>
+            </tr>
+            <tr>
+              <td>Hard Gate 2</td>
+              <td><span class="badge fail">FAIL</span></td>
+              <td>synthetic offline output · gate2_report.json</td>
+            </tr>
+            <tr>
+              <td>Hard Gate 3</td>
+              <td><span class="badge fail">FAIL</span></td>
+              <td>synthetic offline output · gate3_report.json</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      
+      <section class="dash-section">
+        <h2>Hard Gate 1 details <span class="badge fail">FAIL</span></h2>
+        <p class="note">Artifact gate name <code>hard_gate_1</code>.
+        Every figure in this section is synthetic offline output.</p>
+        <p class="note">Hard Gate 1 failed: net_sharpe 0.291 &lt; 1.000; dsr 0.8251 &lt; 0.9500; pbo 0.6331 &gt; 0.1000; ff5_alpha_tstat 0.518 &lt; 2.500 Vault evaluated once from 2024-01-01: net_sharpe=0.890.</p>
+        
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Value</th>
+              <th>Threshold</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>net_sharpe</code></td><td>0.290915228373</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>cagr</code></td><td>0.0232635766798</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>max_drawdown</code></td><td>-0.29828035734</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>dsr</code></td><td>0.82514168278</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>pbo</code></td><td>0.633116883117</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>n_eff_trials</code></td><td>1.11689741329</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>ff5_alpha_tstat</code></td><td>0.518365484216</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>annual_turnover</code></td><td>8.8139799379</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>cpcv_n_paths</code></td><td>15</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>cpcv_mean_ic</code></td><td>0.00949518486727</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>cpcv_purge_days</code></td><td>10</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>cpcv_embargo_days</code></td><td>21</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>vault_net_sharpe</code></td><td>0.89038283061</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>min_sharpe</code></td><td>—</td><td>1</td><td>synthetic offline output</td></tr>
+<tr><td><code>min_dsr</code></td><td>—</td><td>0.95</td><td>synthetic offline output</td></tr>
+<tr><td><code>max_pbo</code></td><td>—</td><td>0.1</td><td>synthetic offline output</td></tr>
+<tr><td><code>min_ff5_tstat</code></td><td>—</td><td>2.5</td><td>synthetic offline output</td></tr>
+          </tbody>
+        </table>
+      </section>
+    
+      
+      <section class="dash-section">
+        <h2>Hard Gate 2 details <span class="badge fail">FAIL</span></h2>
+        <p class="note">Artifact gate name <code>hard_gate_2_slippage_parity</code>.
+        Every figure in this section is synthetic offline output.</p>
+        <p class="note">Realized paper slippage=1.607 bps vs expected=0.033 bps (rel_dev=4711.86%, tolerance=15.00%); commission=3.67 bps across 23 fills.</p>
+        
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Value</th>
+              <th>Threshold</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>fill_count</code></td><td>23</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>realized_slippage_bps</code></td><td>1.606587</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>expected_slippage_bps</code></td><td>0.033388</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>relative_deviation_pct</code></td><td>47.118614</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>total_notional_usd</code></td><td>21947.9303</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>total_commission_usd</code></td><td>8.05</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>commission_bps</code></td><td>3.667772</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>tolerance_pct</code></td><td>—</td><td>0.15</td><td>synthetic offline output</td></tr>
+<tr><td><code>min_allowed_slippage_bps</code></td><td>—</td><td>0.02838</td><td>synthetic offline output</td></tr>
+<tr><td><code>max_allowed_slippage_bps</code></td><td>—</td><td>0.038396</td><td>synthetic offline output</td></tr>
+          </tbody>
+        </table>
+      </section>
+    
+      
+      <section class="dash-section">
+        <h2>Hard Gate 3 details <span class="badge fail">FAIL</span></h2>
+        <p class="note">Artifact gate name <code>hard_gate_3</code>.
+        Every figure in this section is synthetic offline output.</p>
+        <p class="note">FAIL: Sharpe lift +0.001 (&lt; +0.15) and MaxDD reduction 8.3% (&lt; 15.0%)</p>
+        
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Value</th>
+              <th>Threshold</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>base_sharpe</code></td><td>0.29086</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>enhanced_sharpe</code></td><td>0.292266</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>sharpe_lift</code></td><td>0.001407</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>base_max_drawdown</code></td><td>-0.29828</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>enhanced_max_drawdown</code></td><td>-0.273537</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>maxdd_reduction_pct</code></td><td>0.082952</td><td>—</td><td>synthetic offline output</td></tr>
+<tr><td><code>min_sharpe_lift</code></td><td>—</td><td>0.15</td><td>synthetic offline output</td></tr>
+<tr><td><code>min_maxdd_reduction_pct</code></td><td>—</td><td>0.15</td><td>synthetic offline output</td></tr>
+          </tbody>
+        </table>
+      </section>
+    
+
+      <section class="dash-section" id="signals">
+        <h2>Latest signals</h2>
+        <p class="note">
+          As-of <code>2023-12-29</code>.
+          Count 57.
+          Every figure in this table is synthetic offline output from
+          <code>signals_latest.json</code>.
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Date</th>
+                <th>Score</th>
+                <th>Expected return</th>
+                <th>Vol 20d</th>
+                <th>Sector</th>
+                <th>Model</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>DLST10</td><td>2023-12-29</td><td>-0.538169870148</td><td>-0.000136306662093</td><td>0.27221883522</td><td>Financials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQHE11</td><td>2023-12-29</td><td>-0.252996347125</td><td>-2.04632616986e-05</td><td>0.339409485287</td><td>Healthcare</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQIN12</td><td>2023-12-29</td><td>0.502055472623</td><td>0.000868450566406</td><td>0.324271539038</td><td>Industrials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQCO13</td><td>2023-12-29</td><td>0.95141511517</td><td>0.000903313608707</td><td>0.303271207101</td><td>Consumer Discretionary</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQEN14</td><td>2023-12-29</td><td>-0.143010175566</td><td>-0.000185061534669</td><td>0.356470953953</td><td>Energy</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQMA15</td><td>2023-12-29</td><td>-1.44346189347</td><td>-0.00128777960451</td><td>0.286601719862</td><td>Materials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQUT16</td><td>2023-12-29</td><td>-1.4581152368</td><td>-0.0014407282801</td><td>0.464611155252</td><td>Utilities</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQTE17</td><td>2023-12-29</td><td>-1.82785323402</td><td>-0.0013262564074</td><td>0.328784099</td><td>Technology</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQFI18</td><td>2023-12-29</td><td>0.327740109907</td><td>0.000645401579774</td><td>0.300822235923</td><td>Financials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQHE19</td><td>2023-12-29</td><td>0.772595604723</td><td>0.000787646386523</td><td>0.311644622473</td><td>Healthcare</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQIN20</td><td>2023-12-29</td><td>-0.546511444759</td><td>-0.000125042550527</td><td>0.237625869665</td><td>Industrials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQCO21</td><td>2023-12-29</td><td>-0.322833412572</td><td>-9.11486242631e-05</td><td>0.385411178462</td><td>Consumer Discretionary</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQEN22</td><td>2023-12-29</td><td>1.18578528506</td><td>0.000927984655344</td><td>0.262024744212</td><td>Energy</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQMA23</td><td>2023-12-29</td><td>-0.205685521105</td><td>-0.000285393309079</td><td>0.40157661346</td><td>Materials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQUT24</td><td>2023-12-29</td><td>0.867209003095</td><td>0.000909747712845</td><td>0.328891118376</td><td>Utilities</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQTE25</td><td>2023-12-29</td><td>-0.290444993092</td><td>-4.31356587265e-05</td><td>0.278694309485</td><td>Technology</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQFI26</td><td>2023-12-29</td><td>-0.202572064997</td><td>0.000142252037642</td><td>0.271034940249</td><td>Financials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQHE27</td><td>2023-12-29</td><td>-0.191923627676</td><td>3.48517996111e-05</td><td>0.371545783557</td><td>Healthcare</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQIN28</td><td>2023-12-29</td><td>0.844843479644</td><td>0.000972943938635</td><td>0.261143678439</td><td>Industrials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQCO29</td><td>2023-12-29</td><td>0.347002729319</td><td>0.000321226051719</td><td>0.220991038788</td><td>Consumer Discretionary</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQEN30</td><td>2023-12-29</td><td>0.983060379733</td><td>0.000825800801797</td><td>0.282607836211</td><td>Energy</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQMA31</td><td>2023-12-29</td><td>0.76345230784</td><td>0.000606246996767</td><td>0.269328121885</td><td>Materials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQUT32</td><td>2023-12-29</td><td>-1.02517196956</td><td>-0.000755871362825</td><td>0.37632281537</td><td>Utilities</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQTE33</td><td>2023-12-29</td><td>-0.181502309061</td><td>4.56415556617e-05</td><td>0.380041445827</td><td>Technology</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQFI34</td><td>2023-12-29</td><td>0.000102742197868</td><td>0.000319277865429</td><td>0.27903710807</td><td>Financials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQHE35</td><td>2023-12-29</td><td>-0.442896752782</td><td>-0.000142404118</td><td>0.263990167636</td><td>Healthcare</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQIN36</td><td>2023-12-29</td><td>-1.28373291129</td><td>-0.000813985274763</td><td>0.292891850487</td><td>Industrials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQCO37</td><td>2023-12-29</td><td>0.806483142978</td><td>0.000750081220855</td><td>0.287069764681</td><td>Consumer Discretionary</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQEN38</td><td>2023-12-29</td><td>-0.5594226584</td><td>-0.000586840066012</td><td>0.327534873406</td><td>Energy</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQMA39</td><td>2023-12-29</td><td>0.536751353158</td><td>0.000465182254306</td><td>0.298543499665</td><td>Materials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQUT40</td><td>2023-12-29</td><td>0.936056876353</td><td>0.0010961587023</td><td>0.372866364283</td><td>Utilities</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQTE41</td><td>2023-12-29</td><td>0.441439863052</td><td>0.000742521075936</td><td>0.438882348781</td><td>Technology</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQFI42</td><td>2023-12-29</td><td>0.569786020879</td><td>0.000607271361803</td><td>0.210482455473</td><td>Financials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQHE43</td><td>2023-12-29</td><td>0.534682639669</td><td>0.000623447276269</td><td>0.32351464837</td><td>Healthcare</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQIN44</td><td>2023-12-29</td><td>-0.201430517101</td><td>0.000171661768974</td><td>0.324910152243</td><td>Industrials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQCO45</td><td>2023-12-29</td><td>-0.736790942811</td><td>-0.000412898145238</td><td>0.322335976738</td><td>Consumer Discretionary</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQEN46</td><td>2023-12-29</td><td>0.632950884179</td><td>0.000431521695518</td><td>0.232983702887</td><td>Energy</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQMA47</td><td>2023-12-29</td><td>-1.17055819456</td><td>-0.00114892487111</td><td>0.313974748166</td><td>Materials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQUT48</td><td>2023-12-29</td><td>-0.191655817801</td><td>2.40261633686e-05</td><td>0.254304642129</td><td>Utilities</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQTE49</td><td>2023-12-29</td><td>0.42425913166</td><td>0.000455655300657</td><td>0.276406579666</td><td>Technology</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQFI50</td><td>2023-12-29</td><td>-1.10294166464</td><td>-0.000562651746022</td><td>0.252690660994</td><td>Financials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQHE51</td><td>2023-12-29</td><td>0.896614111506</td><td>0.000630382611983</td><td>0.22194240006</td><td>Healthcare</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQIN52</td><td>2023-12-29</td><td>-0.256152632861</td><td>0.000118965231981</td><td>0.329445263064</td><td>Industrials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQCO53</td><td>2023-12-29</td><td>-0.182342467866</td><td>3.67729139532e-05</td><td>0.311697074954</td><td>Consumer Discretionary</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQEN54</td><td>2023-12-29</td><td>-0.121378762251</td><td>-0.000191574263212</td><td>0.422859856858</td><td>Energy</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQMA55</td><td>2023-12-29</td><td>0.840082546427</td><td>0.000808736685941</td><td>0.325429119882</td><td>Materials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQUT56</td><td>2023-12-29</td><td>-0.550821809227</td><td>-0.000252966871552</td><td>0.311636882355</td><td>Utilities</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQTE57</td><td>2023-12-29</td><td>0.368747151833</td><td>0.000549858237742</td><td>0.364522577089</td><td>Technology</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQFI58</td><td>2023-12-29</td><td>0.132438713422</td><td>0.000532841298168</td><td>0.344073617222</td><td>Financials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQHE59</td><td>2023-12-29</td><td>1.06571911247</td><td>0.00111565691149</td><td>0.341496114493</td><td>Healthcare</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EQIN60</td><td>2023-12-29</td><td>-0.168924340887</td><td>0.000175529442103</td><td>0.279650842155</td><td>Industrials</td><td><code>gbdt_ensemble_e2e</code></td><td>synthetic offline output</td></tr><tr><td>EZA</td><td>2023-12-29</td><td>-0.11185455484</td><td>-0.000447418219361</td><td>0.18</td><td>Materials</td><td><code>cupel_geo_v1</code></td><td>synthetic offline output</td></tr><tr><td>AFK</td><td>2023-12-29</td><td>-0.349513662699</td><td>-0.0013980546508</td><td>0.18</td><td>Financials</td><td><code>cupel_geo_v1</code></td><td>synthetic offline output</td></tr><tr><td>GLD</td><td>2023-12-29</td><td>0.0686318363249</td><td>0.000274527345299</td><td>0.18</td><td>Materials</td><td><code>cupel_geo_v1</code></td><td>synthetic offline output</td></tr><tr><td>DBC</td><td>2023-12-29</td><td>-0.00588311021849</td><td>-2.3532440874e-05</td><td>0.18</td><td>Energy</td><td><code>cupel_geo_v1</code></td><td>synthetic offline output</td></tr><tr><td>DBA</td><td>2023-12-29</td><td>0.197502706884</td><td>0.000790010827537</td><td>0.18</td><td>Materials</td><td><code>cupel_geo_v1</code></td><td>synthetic offline output</td></tr><tr><td>EWZ</td><td>2023-12-29</td><td>0.126562330387</td><td>0.000506249321546</td><td>0.18</td><td>Financials</td><td><code>cupel_geo_v1</code></td><td>synthetic offline output</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="dash-section" id="portfolio">
+        <h2>Portfolio target</h2>
+        <p class="note">
+          As-of <code>2023-12-29</code>.
+          Positions 25.
+          Long gross 0.800001, short gross 0.30298.
+          Every figure in this table is synthetic offline output from
+          <code>portfolio_target.json</code>.
+        </p>
+        <div class="figure-grid">
+          <div class="figure"><span class="figure-value">25</span><span class="figure-label">Positions</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">0.800001</span><span class="figure-label">Long gross</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">0.30298</span><span class="figure-label">Short gross</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">19988.42</span><span class="figure-label">Paper NAV after</span><span class="figure-src">synthetic offline output</span></div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Date</th>
+                <th>Target weight</th>
+                <th>Side</th>
+                <th>Hedge</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>EQEN22</td><td>2023-12-29</td><td>0.04999</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQHE59</td><td>2023-12-29</td><td>0.04999</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQEN30</td><td>2023-12-29</td><td>0.04999</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQCO13</td><td>2023-12-29</td><td>0.034202</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQUT40</td><td>2023-12-29</td><td>0.030936</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQHE51</td><td>2023-12-29</td><td>0.04999</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQUT24</td><td>2023-12-29</td><td>0.04999</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQIN28</td><td>2023-12-29</td><td>0.04935</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQMA55</td><td>2023-12-29</td><td>0.04999</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQCO37</td><td>2023-12-29</td><td>0.04999</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQHE19</td><td>2023-12-29</td><td>0.01</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQMA31</td><td>2023-12-29</td><td>0.04999</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQEN46</td><td>2023-12-29</td><td>0.04999</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQFI42</td><td>2023-12-29</td><td>0.04999</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQMA39</td><td>2023-12-29</td><td>0.024633</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQHE43</td><td>2023-12-29</td><td>0.017603</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQIN12</td><td>2023-12-29</td><td>0.031</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQTE41</td><td>2023-12-29</td><td>0.032671</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQTE49</td><td>2023-12-29</td><td>0.004799</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQTE57</td><td>2023-12-29</td><td>0.020029</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQCO29</td><td>2023-12-29</td><td>0.000931</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQFI18</td><td>2023-12-29</td><td>0.012988</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQFI58</td><td>2023-12-29</td><td>0.021282</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>EQFI34</td><td>2023-12-29</td><td>0.009677</td><td>long</td><td>false</td><td>synthetic offline output</td></tr><tr><td>SPY</td><td>2023-12-29</td><td>-0.30298</td><td>short</td><td>true</td><td>synthetic offline output</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="dash-section" id="risk">
+        <h2>Risk status</h2>
+        <p class="note">
+          Kill-switch fields are synthetic offline output from
+          <code>kill_switch.json</code> after <code>run-e2e</code>.
+        </p>
+        <div class="figure-grid">
+          <div class="figure"><span class="figure-value">none</span><span class="figure-label">Kill-switch level</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">false</span><span class="figure-label">Kill-switch active</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">19988.424512</span><span class="figure-label">NAV USD</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">0</span><span class="figure-label">Drawdown</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">run-e2e</span><span class="figure-label">Triggered by</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">NORMAL</span><span class="figure-label">Vol regime</span><span class="figure-src">synthetic offline output</span></div>
+          <div class="figure"><span class="figure-value">0.85</span><span class="figure-label">Vol throttle</span><span class="figure-src">synthetic offline output</span></div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th>Value</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>level</td>
+              <td><code>none</code></td>
+              <td>synthetic offline output</td>
+            </tr>
+            <tr>
+              <td>active</td>
+              <td><code>false</code></td>
+              <td>synthetic offline output</td>
+            </tr>
+            <tr>
+              <td>reason</td>
+              <td>—</td>
+              <td>synthetic offline output</td>
+            </tr>
+            <tr>
+              <td>triggered_by</td>
+              <td><code>run-e2e</code></td>
+              <td>synthetic offline output</td>
+            </tr>
+            <tr>
+              <td>nav_usd</td>
+              <td>19988.424512</td>
+              <td>synthetic offline output</td>
+            </tr>
+            <tr>
+              <td>drawdown</td>
+              <td>0</td>
+              <td>synthetic offline output</td>
+            </tr>
+            <tr>
+              <td>updated_at</td>
+              <td><code>2026-12-22T16:08:07.625856Z</code></td>
+              <td>synthetic offline output</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap wrap-wide">
+        <span>Source: T31SHA/cupel on GitHub</span>
+        <span>Static Netlify dashboard · FastAPI and Streamlit stay local</span>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -40,6 +40,10 @@ a {
   margin: 0 auto;
 }
 
+.wrap-wide {
+  width: min(1120px, calc(100% - 2.5rem));
+}
+
 .site-header {
   border-bottom: 1px solid var(--line);
   background: rgba(244, 239, 230, 0.92);
@@ -122,6 +126,83 @@ h1 {
   background: var(--paper-2);
   font-family: "Avenir Next", "Segoe UI", sans-serif;
   font-size: 0.92rem;
+}
+
+.hero-cta {
+  margin: 1.1rem 0 0;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.55rem 0.9rem;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.86rem;
+  letter-spacing: 0.04em;
+}
+
+.dash-section {
+  padding: 1.4rem 0 2.2rem;
+  scroll-margin-top: 4.75rem;
+}
+
+.dash-section h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.figure-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 1.2rem;
+}
+
+.figure {
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  padding: 0.85rem 0.9rem 0.9rem;
+}
+
+.figure-value {
+  display: block;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.figure-label,
+.figure-src {
+  display: block;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+.figure-label {
+  margin-top: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.figure-src {
+  margin-top: 0.35rem;
+  color: var(--copper);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table-scroll table {
+  min-width: 720px;
 }
 
 section {
@@ -232,10 +313,15 @@ pre {
 
 @media (max-width: 760px) {
   .grid,
+  .figure-grid,
   .site-header .wrap,
   .site-footer .wrap,
   nav {
     display: block;
+  }
+
+  .figure {
+    margin-bottom: 0.7rem;
   }
 
   nav a {

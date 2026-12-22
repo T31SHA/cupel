@@ -1,0 +1,19 @@
+{
+  "gate_name": "hard_gate_2_slippage_parity",
+  "passed": false,
+  "metrics": {
+    "fill_count": 23.0,
+    "realized_slippage_bps": 1.606587,
+    "expected_slippage_bps": 0.033388,
+    "relative_deviation_pct": 47.118614,
+    "total_notional_usd": 21947.9303,
+    "total_commission_usd": 8.05,
+    "commission_bps": 3.667772
+  },
+  "thresholds": {
+    "tolerance_pct": 0.15,
+    "min_allowed_slippage_bps": 0.02838,
+    "max_allowed_slippage_bps": 0.038396
+  },
+  "details": "Realized paper slippage=1.607 bps vs expected=0.033 bps (rel_dev=4711.86%, tolerance=15.00%); commission=3.67 bps across 23 fills."
+}
