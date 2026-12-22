@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cupel — offline research scaffold</title>
+    <meta
+      name="description"
+      content="Cupel is an offline research scaffold for systematic equity and climate/geospatial work. This host publishes a static page only."
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231a1814'/%3E%3Cpath d='M8 22c4-10 12-10 16 0' fill='none' stroke='%23c9844a' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='12' r='2.2' fill='%23c9844a'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <div class="brand">Cu<span>pel</span></div>
+        <nav>
+          <a href="#what">What it is</a>
+          <a href="#gates">Gate results</a>
+          <a href="#cli">Offline CLI</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <p class="kicker">Public static page</p>
+        <h1>Anti-overfitting research, scored honestly.</h1>
+        <p class="lede">
+          Cupel is an offline research scaffold for a systematic equity and
+          climate/geospatial platform. The repository implements Phases 0–4 on a
+          synthetic bitemporal lake and a paper broker. It is not live-onboarding
+          ready.
+        </p>
+        <p class="banner">
+          This hostname serves a static explanation page. The FastAPI analytics
+          portal and the Streamlit Quant Lab run locally with the CLI. They are
+          not hosted on Netlify.
+        </p>
+      </section>
+
+      <section id="what">
+        <h2>What Cupel is</h2>
+        <p class="note">
+          The engineering invariants are strict point-in-time data, research-to-live
+          code parity, and Hard Gates that stay failed until the measured result
+          clears the coded thresholds.
+        </p>
+        <div class="grid">
+          <article class="card">
+            <h3>Phase 0 — Bitemporal PIT core</h3>
+            <p>
+              Immutable Parquet lake, SHA-256 manifests, fixture Sharadar and
+              ALFRED ingest, a 12-year synthetic lake, DuckDB <code>ASOF JOIN</code>
+              panels, T+1 visibility, and Hard Gate 0.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Phase 1 — Alpha and validation</h3>
+            <p>
+              Cross-sectional features, walk-forward LightGBM and XGBoost, a
+              sealed vault, Stage 1 optimizer backtests, CPCV diagnostics, DSR/PBO,
+              and FF5+Mom attribution.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Phase 2 — Portfolio and paper OMS</h3>
+            <p>
+              Ledoit-Wolf optimizer with 15–35 names, 5% / 20% / 1.5x caps and a
+              SPY hedge, SQLite risk supervisor, and paper-broker restore from the
+              fill ledger. Hard Gate 2 scores paper fills against the backtest
+              cost model.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Phase 3 — Alt data and Track B</h3>
+            <p>
+              Historical 8-K NLP from events, expanding as-of vol throttles applied
+              to exposure after ranking, and Track B climate scores mapped onto
+              overlapping equity sectors.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="gates">
+        <h2>Current synthetic Hard Gate results</h2>
+        <p class="note">
+          Figures below are the current README record from
+          <code>uv run cupel init-synthetic</code> (seed 42, 60 names, 2013–2025)
+          followed by <code>uv run cupel run-e2e</code> with the sealed vault at
+          <code>2024-01-01</code>. Gate thresholds were not changed. A FAIL on
+          synthetic data is the recorded research result.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Gate</th>
+              <th>Result</th>
+              <th>What was measured</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Hard Gate 0</td>
+              <td><span class="badge pass">PASS</span></td>
+              <td>
+                SHA-256 manifests and Pandera QA on the synthetic lake, including
+                <code>events</code>.
+              </td>
+            </tr>
+            <tr>
+              <td>Hard Gate 1</td>
+              <td><span class="badge fail">FAIL</span></td>
+              <td>
+                <code>run-e2e</code> Stage 1 optimizer book, pre-vault walk-forward:
+                net Sharpe 0.291, DSR 0.825, PBO 0.633, FF5+Mom alpha t-stat 0.518.
+                The research <code>run_phase1_pipeline</code> path on the same lake
+                also FAIL: Sharpe 0.088, DSR 0.607, PBO 0.562, FF5 t −0.285.
+                Thresholds remain Sharpe ≥ 1.0, DSR ≥ 0.95, PBO ≤ 0.10, FF5 t ≥ 2.5.
+                Vault Sharpe is diagnostic only (<code>run-e2e</code> 0.890; Phase 1
+                pipeline 0.917).
+              </td>
+            </tr>
+            <tr>
+              <td>Hard Gate 2</td>
+              <td><span class="badge fail">FAIL</span></td>
+              <td>
+                Paper realized slippage 1.607 bps vs Phase 1 backtest expected
+                slippage 0.033 bps (relative deviation 4711.86%, tolerance ±15%).
+                Expected cost is not a replay of the paper broker formula.
+              </td>
+            </tr>
+            <tr>
+              <td>Hard Gate 3</td>
+              <td><span class="badge fail">FAIL</span></td>
+              <td>
+                Sharpe lift +0.001 and MaxDD reduction 8.3%. Thresholds remain
+                Sharpe lift ≥ 0.15 or MaxDD reduction ≥ 15%.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="cli">
+        <h2>Run the offline CLI</h2>
+        <p class="note">
+          Clone
+          <a href="https://github.com/T31SHA/cupel">github.com/T31SHA/cupel</a>
+          and run these commands on your machine. Live vendor keys are not
+          required for the synthetic lake, tests, or <code>run-e2e</code>.
+        </p>
+        <pre>uv sync
+uv run ruff check src tests
+uv run pytest -v
+
+uv run cupel init-synthetic
+uv run cupel pit-audit
+
+# Local fixture files only. These commands do not call Sharadar or FRED.
+uv run cupel ingest-sharadar --table SEP --path path/to/SEP.csv --data-dir data/pit
+uv run cupel ingest-alfred --path path/to/cpi.json --series CPIAUCSL --data-dir data/pit
+
+# Offline Phases 0-4 runner. Synthetic Hard Gate 1/2/3 currently record FAIL.
+uv run cupel run-e2e
+uv run cupel status</pre>
+        <p class="note">
+          Local-only commands that start servers on your machine, not on this
+          host: <code>uv run cupel serve-api --host 0.0.0.0 --port 8000</code>
+          for the FastAPI portal, and
+          <code>uv sync --extra ui</code> plus Streamlit for the Quant Lab.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>Source: T31SHA/cupel on GitHub</span>
+        <span>Static Netlify publish · Python CLI stays local</span>
+      </div>
+    </footer>
+  </body>
+</html>
