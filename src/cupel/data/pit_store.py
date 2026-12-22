@@ -528,20 +528,29 @@ class PITStore:
         with self._connect() as conn:
             conn.register("prices_pit", prices_df.to_arrow())
 
-            # 2. Static PIT ticker metadata (never exposes future isdelisted/lastpricedate)
+            # 2. Bitemporal ticker metadata: sector/category as known on each row date
             if self.has_table(TABLE_TICKERS):
                 tickers_df = (
                     pl.scan_parquet(self.table_path(TABLE_TICKERS))
                     .filter(pl.col("available_time") <= cutoff_ts)
                     .sort(["permaticker", "available_time"])
-                    .unique(subset=["permaticker"], keep="last")
-                    .select(["permaticker", "sector", "industry", "category"])
+                    .unique(subset=["permaticker", "available_time"], keep="last")
+                    .select(
+                        [
+                            "permaticker",
+                            pl.col("available_time").alias("ticker_visible_at"),
+                            "sector",
+                            "industry",
+                            "category",
+                        ]
+                    )
                     .collect()
                 )
             else:
                 tickers_df = pl.DataFrame(
                     schema={
                         "permaticker": pl.Int64,
+                        "ticker_visible_at": pl.Datetime("us", "UTC"),
                         "sector": pl.String,
                         "industry": pl.String,
                         "category": pl.String,
@@ -591,18 +600,28 @@ class PITStore:
                         & (pl.col("datekey") < effective_end)
                         & (pl.col("dimension") == dimension)
                     )
-                    .with_columns(
-                        pl.max_horizontal(
-                            pl.col("available_time"),
-                            (pl.col("datekey") + pl.duration(days=1)).cast(
-                                pl.Datetime("us", "UTC")
-                            ),
-                        ).alias("visible_at")
-                    )
-                    .filter(pl.col("visible_at") <= cutoff_ts)
-                    .sort(["permaticker", "visible_at", "event_time", "available_time"])
                     .collect()
                 )
+                if not fund_df.is_empty():
+                    fund_df = fund_df.with_columns(
+                        pl.Series(
+                            "t1_open",
+                            [
+                                next_trading_day_open_utc(d) if d is not None else None
+                                for d in fund_df["datekey"].to_list()
+                            ],
+                            dtype=pl.Datetime("us", "UTC"),
+                        )
+                    ).with_columns(
+                        pl.max_horizontal(
+                            pl.col("available_time"),
+                            pl.col("t1_open"),
+                        ).alias("visible_at")
+                    )
+                    fund_df = (
+                        fund_df.filter(pl.col("visible_at") <= cutoff_ts)
+                        .sort(["permaticker", "visible_at", "event_time", "available_time"])
+                    )
                 if not fund_df.is_empty():
                     # Preserve latest-quarter transitions & restatements of current latest quarter
                     fund_df = (
@@ -676,7 +695,9 @@ class PITStore:
                     {in_sp500_expr} AS in_sp500,
                     {fund_cols}
                 FROM prices_pit p
-                LEFT JOIN tickers_pit t ON p.permaticker = t.permaticker
+                ASOF LEFT JOIN tickers_pit t
+                  ON p.permaticker = t.permaticker
+                 AND p.decision_time >= t.ticker_visible_at
                 {sp_join}
                 {fund_join}
                 {where_filter}

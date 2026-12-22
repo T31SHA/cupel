@@ -16,6 +16,7 @@ TABLE_FUNDAMENTALS = "fundamentals"
 TABLE_SP500 = "sp500"
 TABLE_ACTIONS = "actions"
 TABLE_TICKERS = "tickers"
+TABLE_EVENTS = "events"
 TABLE_MACRO = "macro"
 
 MANIFEST_FILENAME = "manifests.json"
@@ -87,6 +88,16 @@ TICKER_COLUMNS: tuple[str, ...] = (
     "isdelisted",
     "firstpricedate",
     "lastpricedate",
+    "event_time",
+    "available_time",
+)
+
+EVENT_COLUMNS: tuple[str, ...] = (
+    "permaticker",
+    "ticker",
+    "date",
+    "eventcodes",
+    "event_text",
     "event_time",
     "available_time",
 )

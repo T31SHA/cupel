@@ -373,7 +373,14 @@ def optimize_portfolio(
     bounds.append((0.0, gross_cap))  # h_long
     bounds.append((0.0, gross_cap))  # h_short
 
-    min_long_invested = min(feasible_long_cap * 0.80, sector_capacity * 0.90)
+    # 15 names at the 5% cap can deploy at most 75%. The invested-capital floor yields
+    # to that single-name capacity so the solver is not asked for an infeasible book.
+    single_name_capacity = float(n) * cfg.max_single_weight
+    min_long_invested = min(
+        feasible_long_cap * 0.80,
+        sector_capacity * 0.90,
+        single_name_capacity,
+    )
 
     constraints: list[dict[str, object]] = [
         # Total gross leverage <= max_gross_leverage
@@ -444,7 +451,9 @@ def optimize_portfolio(
         options={"ftol": 1e-10, "maxiter": 400},
     )
 
-    sol = res.x if res.x is not None and np.all(np.isfinite(res.x)) else x0
+    optimize_portfolio.last_solver_success = bool(res.success)  # type: ignore[attr-defined]
+    optimize_portfolio.last_solver_message = str(res.message)  # type: ignore[attr-defined]
+    sol = res.x if res.success and res.x is not None and np.all(np.isfinite(res.x)) else x0
     w_long = np.clip(sol[:n], 0.0, cfg.max_single_weight)
 
     # Zero out sub-basis-point dust weights while preserving min_positions

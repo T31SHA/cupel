@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import importlib
 import logging
+import os
 import time
 import uuid
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from cupel.execution.broker import BrokerAdapter, ibkr_pro_tiered_commission
 from cupel.schemas import FillRecord, OrderIntent
@@ -49,6 +50,23 @@ class IBKRConfig(BaseModel):
     exchange: str = "SMART"
     currency: str = "USD"
     fill_wait_sec: float = Field(default=5.0, ge=0.0)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _load_env_endpoint(cls, data: object) -> object:
+        """Load `IBKR_HOST` / `IBKR_PORT` when the caller did not pass them explicitly."""
+        if not isinstance(data, dict):
+            return data
+        merged = dict(data)
+        if "host" not in merged:
+            host = os.environ.get("IBKR_HOST") or os.environ.get("CUPEL_IBKR_HOST")
+            if host:
+                merged["host"] = host
+        if "port" not in merged:
+            raw_port = os.environ.get("IBKR_PORT") or os.environ.get("CUPEL_IBKR_PORT")
+            if raw_port:
+                merged["port"] = int(raw_port)
+        return merged
 
     @property
     def resolved_port(self) -> int:

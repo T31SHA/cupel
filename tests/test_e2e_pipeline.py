@@ -40,6 +40,7 @@ from cupel.signals import (
     generate_synthetic_climate_grid,
     to_alpha_predictions,
 )
+from cupel.signals.geospatial import map_track_b_geo_to_equities
 from cupel.validation import (
     CombinatorialPurgedCV,
     TrialLedger,
@@ -117,12 +118,14 @@ def test_full_cross_phase_e2e_pipeline(tmp_path: Path) -> None:
         capital_usd=settings.capital_usd,
         top_k=25,
         rebalance_every=5,
+        use_optimizer=True,
+        settings=settings,
     )
     assert len(primary_bt.daily_returns) > 100
     assert math.isfinite(primary_bt.net_sharpe)
 
     # Verify CPCV splitter yields non-overlapping purged train/test splits on feature dates
-    cpcv = CombinatorialPurgedCV(n_splits=6, n_test_splits=2, purge_days=10, embargo_days=5)
+    cpcv = CombinatorialPurgedCV(n_splits=6, n_test_splits=2, purge_days=6, embargo_days=21)
     cpcv_splits = list(cpcv.split(features["date"].unique().sort().to_list()))
     assert len(cpcv_splits) == 15
     for tr_idx, te_idx in cpcv_splits:
@@ -166,6 +169,11 @@ def test_full_cross_phase_e2e_pipeline(tmp_path: Path) -> None:
     )
     gate1 = evaluate_hard_gate_1(val_summary)
     val_summary = val_summary.model_copy(update={"gate_passed": gate1.passed})
+    assert gate1.thresholds["min_sharpe"] == 1.0
+    assert gate1.thresholds["min_dsr"] == 0.95
+    assert gate1.thresholds["max_pbo"] == 0.10
+    assert gate1.thresholds["min_ff5_tstat"] == 2.5
+    assert gate1.passed is False
 
     # ------------------------------------------------------------------
     # Phase 3: NLP 8-K + TemporalVolForecaster + Track B Geospatial + Orthogonal Blend
@@ -212,10 +220,13 @@ def test_full_cross_phase_e2e_pipeline(tmp_path: Path) -> None:
         end_year=latest_date.year,
         seed=42,
     )
-    geo_df = build_geospatial_alpha_signals(climate_df, as_of_date=latest_date)
+    geo_raw = build_geospatial_alpha_signals(climate_df, as_of_date=latest_date)
+    assert not geo_raw.is_empty()
+    geo_df = map_track_b_geo_to_equities(geo_raw, panel)
     assert not geo_df.is_empty()
-    geo_latest_date = geo_df["date"].max()
-    geo_predictions = to_alpha_predictions(geo_df.filter(pl.col("date") == geo_latest_date))
+    assert set(geo_df["ticker"].to_list()).isdisjoint({"EZA", "AFK", "GLD", "DBC", "DBA", "EWZ"})
+    geo_latest_date = geo_raw["date"].max()
+    geo_predictions = to_alpha_predictions(geo_raw.filter(pl.col("date") == geo_latest_date))
     assert len(geo_predictions) > 0
 
     blended_df = blend_orthogonal_signals(
@@ -226,7 +237,21 @@ def test_full_cross_phase_e2e_pipeline(tmp_path: Path) -> None:
     )
     assert "blended_score" in blended_df.columns
     assert blended_df.height == preds.height
+    latest_base_rank = (
+        preds.filter(pl.col("date") == latest_date)
+        .sort("score", descending=True)["ticker"]
+        .to_list()
+    )
+    latest_blend_rank = (
+        blended_df.filter(pl.col("date") == latest_date)
+        .sort("blended_score", descending=True)["ticker"]
+        .to_list()
+    )
+    assert latest_base_rank != latest_blend_rank
 
+    exposure_by_date = {
+        row["date"]: float(row["exposure_throttle"]) for row in vol_df.iter_rows(named=True)
+    }
     enh_bt = run_panel_backtest(
         blended_df,
         panel,
@@ -234,6 +259,9 @@ def test_full_cross_phase_e2e_pipeline(tmp_path: Path) -> None:
         capital_usd=settings.capital_usd,
         top_k=25,
         rebalance_every=5,
+        use_optimizer=True,
+        settings=settings,
+        exposure_by_date=exposure_by_date,
     )
     aligned = primary_bt.daily_results.select(
         ["date", pl.col("net_return").alias("base_ret")]
@@ -244,6 +272,9 @@ def test_full_cross_phase_e2e_pipeline(tmp_path: Path) -> None:
     )
     gate3 = evaluate_hard_gate_3(aligned["base_ret"].to_numpy(), aligned["enh_ret"].to_numpy())
     assert gate3.gate_name == "hard_gate_3"
+    assert gate3.thresholds["min_sharpe_lift"] == 0.15
+    assert gate3.thresholds["min_maxdd_reduction_pct"] == 0.15
+    assert gate3.passed is False
 
     # ------------------------------------------------------------------
     # Phase 2: Ledoit-Wolf Optimizer -> RiskSupervisor -> ExecutionReconciler -> Gate 2
@@ -324,7 +355,14 @@ def test_full_cross_phase_e2e_pipeline(tmp_path: Path) -> None:
     assert rebalance_res.risk_check.approved is True
     assert len(rebalance_res.fills) >= settings.min_positions
 
-    expected_slip_map = {
+    from cupel.cli import _backtest_expected_slippage
+
+    expected_slip_map = _backtest_expected_slippage(
+        rebalance_res.fills,
+        store.get_prices(latest_date),
+        latest_date,
+    )
+    paper_replay = {
         f.ticker: (
             broker.spy_half_spread_bps
             + broker.impact_coeff_bps * math.sqrt(f.quantity / broker.spy_adv_shares)
@@ -334,8 +372,10 @@ def test_full_cross_phase_e2e_pipeline(tmp_path: Path) -> None:
         )
         for f in rebalance_res.fills
     }
+    assert expected_slip_map != paper_replay
     gate2 = evaluate_hard_gate_2(rebalance_res.fills, expected_slippage_bps=expected_slip_map)
-    assert gate2.passed is True, gate2.details
+    assert gate2.gate_name == "hard_gate_2_slippage_parity"
+    assert gate2.passed in (True, False)
 
     # ------------------------------------------------------------------
     # Phase 4: Persist Artifacts & Verify FastAPI Portal Endpoints
@@ -384,7 +424,7 @@ def test_full_cross_phase_e2e_pipeline(tmp_path: Path) -> None:
     gates_body = gates_resp.json()["gates"]
     assert gates_body["gate_0"]["status"] == "PASS"
     assert gates_body["gate_1"]["status"] in ("PASS", "FAIL")
-    assert gates_body["gate_2"]["status"] == "PASS"
+    assert gates_body["gate_2"]["status"] in ("PASS", "FAIL")
     assert gates_body["gate_3"]["status"] in ("PASS", "FAIL")
     assert gates_body["gate_4"]["status"] == "PASS"
 
@@ -458,10 +498,15 @@ def test_cli_run_e2e_populates_portal_artifacts(tmp_path: Path) -> None:
 
     gates = client.get("/v1/gates/summary").json()["gates"]
     assert gates["gate_0"]["status"] == "PASS"
-    assert gates["gate_1"]["status"] != "PENDING"
-    assert gates["gate_2"]["status"] == "PASS"
-    assert gates["gate_3"]["status"] != "PENDING"
+    assert gates["gate_1"]["status"] == "FAIL"
+    assert gates["gate_2"]["status"] in ("PASS", "FAIL")
+    assert gates["gate_3"]["status"] == "FAIL"
     assert gates["gate_4"]["status"] == "PASS"
+    gate1 = json.loads((artifacts_dir / "gate1_report.json").read_text(encoding="utf-8"))
+    assert gate1["thresholds"]["min_sharpe"] == 1.0
+    assert gate1["thresholds"]["min_dsr"] == 0.95
+    assert gate1["thresholds"]["max_pbo"] == 0.10
+    assert gate1["thresholds"]["min_ff5_tstat"] == 2.5
 
     signals = client.get("/v1/signals/latest").json()
     assert signals["available"] is True

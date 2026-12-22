@@ -127,6 +127,31 @@ def test_future_perturbation_bit_identical(synthetic_lake_dir: Path, tmp_path: P
     )
     store.write_table(TABLE_MACRO, macro_corrupt)
 
+    # 5. Corrupt future ticker classifications and delist flags
+    tickers = store.read_raw_table(TABLE_TICKERS)
+    fut_ticker_mask = pl.col("available_time") > cutoff_ts
+    tickers_corrupt = tickers.with_columns(
+        [
+            pl.when(fut_ticker_mask)
+            .then(pl.lit("CORRUPTED_SECTOR"))
+            .otherwise(pl.col("sector"))
+            .alias("sector"),
+            pl.when(fut_ticker_mask)
+            .then(pl.lit(True))
+            .otherwise(pl.col("isdelisted"))
+            .alias("isdelisted"),
+        ]
+    )
+    store.write_table(TABLE_TICKERS, tickers_corrupt)
+
+    # 6. Corrupt future corporate actions
+    actions = store.read_raw_table(TABLE_ACTIONS)
+    fut_action_mask = (pl.col("date") > cutoff) | (pl.col("available_time") > cutoff_ts)
+    actions_corrupt = actions.with_columns(
+        pl.when(fut_action_mask).then(pl.lit(9999.0)).otherwise(pl.col("value")).alias("value")
+    )
+    store.write_table(TABLE_ACTIONS, actions_corrupt)
+
     panel_after = store.build_pit_panel(date(2014, 1, 2), cutoff, as_of_date=cutoff)
 
     assert panel_before.shape == panel_after.shape
@@ -368,7 +393,9 @@ def test_synthetic_lake_speed_and_coverage(tmp_path: Path) -> None:
     for etf in TRACK_B_ETFS:
         assert etf in symbols
 
-    equities = tickers.filter(pl.col("category") == "Domestic Common Stock")
+    equities = tickers.filter(pl.col("category") == "Domestic Common Stock").unique(
+        subset=["permaticker"]
+    )
     assert equities.height == 60
     assert equities["sector"].n_unique() == 8
 
@@ -411,6 +438,37 @@ def test_sharadar_alfred_ingestors_and_contracts(tmp_path: Path) -> None:
     t_norm = ingestor.normalize_tickers(tickers_raw)
     tmap = ingestor.build_tickers_map(t_norm)
     assert tmap == {"AAPL": 1001}
+
+    reused = pl.DataFrame(
+        {
+            "permaticker": [1, 2],
+            "ticker": ["FB", "FB"],
+            "name": ["Old FB", "New FB"],
+            "sector": ["Technology", "Technology"],
+            "industry": ["Internet", "Internet"],
+            "category": ["Domestic Common Stock", "Domestic Common Stock"],
+            "isdelisted": [True, False],
+            "firstpricedate": [date(2012, 5, 18), date(2022, 6, 9)],
+            "lastpricedate": [date(2022, 6, 8), None],
+            "event_time": [
+                datetime(2012, 5, 18, tzinfo=UTC),
+                datetime(2022, 6, 9, tzinfo=UTC),
+            ],
+            "available_time": [
+                datetime(2012, 5, 18, tzinfo=UTC),
+                datetime(2022, 6, 9, tzinfo=UTC),
+            ],
+        }
+    ).with_columns(
+        [
+            pl.col("firstpricedate").cast(pl.Date),
+            pl.col("lastpricedate").cast(pl.Date),
+            pl.col("event_time").dt.cast_time_unit("us"),
+            pl.col("available_time").dt.cast_time_unit("us"),
+        ]
+    )
+    assert ingestor.build_tickers_map(reused, as_of=date(2020, 1, 2)) == {"FB": 1}
+    assert ingestor.build_tickers_map(reused, as_of=date(2023, 1, 3)) == {"FB": 2}
 
     # Test ZIP ingestion for SF1 ARQ with strict T+1 UTC market-open rule
     sf1_csv = (
@@ -506,3 +564,50 @@ def test_sharadar_alfred_ingestors_and_contracts(tmp_path: Path) -> None:
         gate_passed=True,
     )
     assert risk.approved and fill.commission_usd == 0.35 and gate.passed and summary.gate_passed
+
+
+def test_env_aliases_and_sep_sfp_merge(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Unprefixed credential aliases load, and SFP ingest must not wipe SEP prices."""
+    monkeypatch.delenv("CUPEL_SHARADAR_API_KEY", raising=False)
+    monkeypatch.delenv("CUPEL_FRED_API_KEY", raising=False)
+    monkeypatch.setenv("SHARADAR_API_KEY", "sharadar-fixture")
+    monkeypatch.setenv("FRED_API_KEY", "fred-fixture")
+    settings = CupelSettings()
+    assert settings.sharadar_api_key == "sharadar-fixture"
+    assert settings.fred_api_key == "fred-fixture"
+
+    store = PITStore(tmp_path / "merge")
+    ingestor = SharadarIngestor()
+    sep = pl.DataFrame(
+        {
+            "permaticker": [1001],
+            "ticker": ["AAPL"],
+            "date": ["2024-01-02"],
+            "open": [10.0],
+            "high": [11.0],
+            "low": [9.5],
+            "close": [10.5],
+            "volume": [1000.0],
+            "closeadj": [10.5],
+            "closeunadj": [10.5],
+        }
+    )
+    sfp = sep.with_columns(
+        [
+            pl.lit(200001).alias("permaticker"),
+            pl.lit("SPY").alias("ticker"),
+        ]
+    )
+    sep_path = tmp_path / "SEP.csv"
+    sfp_path = tmp_path / "SFP.csv"
+    sep.write_csv(sep_path)
+    sfp.write_csv(sfp_path)
+    ingestor.ingest_file("SEP", sep_path, store=store)
+    ingestor.ingest_file("SFP", sfp_path, store=store)
+    prices = store.read_raw_table(TABLE_PRICES)
+    assert set(prices["ticker"].to_list()) == {"AAPL", "SPY"}
+
+    # API write path uses the same merge helper
+    ingestor._write_normalized(store, "SFP", ingestor.normalize_prices(sfp))
+    prices_again = store.read_raw_table(TABLE_PRICES)
+    assert set(prices_again["ticker"].to_list()) == {"AAPL", "SPY"}

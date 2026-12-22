@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -45,6 +46,23 @@ class CupelSettings(BaseSettings):
     # External data provider credentials
     sharadar_api_key: str | None = Field(default=None)
     fred_api_key: str | None = Field(default=None)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_unprefixed_aliases(cls, data: object) -> object:
+        """Accept README aliases `SHARADAR_API_KEY` and `FRED_API_KEY` beside `CUPEL_*`."""
+        if not isinstance(data, dict):
+            return data
+        merged = dict(data)
+        if not merged.get("sharadar_api_key"):
+            alias = os.environ.get("SHARADAR_API_KEY") or os.environ.get("CUPEL_SHARADAR_API_KEY")
+            if alias:
+                merged["sharadar_api_key"] = alias
+        if not merged.get("fred_api_key"):
+            alias = os.environ.get("FRED_API_KEY") or os.environ.get("CUPEL_FRED_API_KEY")
+            if alias:
+                merged["fred_api_key"] = alias
+        return merged
 
     @model_validator(mode="after")
     def _validate_bounds(self) -> CupelSettings:

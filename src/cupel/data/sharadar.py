@@ -18,10 +18,12 @@ from cupel.data.pit_store import (
 )
 from cupel.schemas import (
     ACTION_COLUMNS,
+    EVENT_COLUMNS,
     FUNDAMENTAL_COLUMNS,
     PRICE_COLUMNS,
     SP500_COLUMNS,
     TABLE_ACTIONS,
+    TABLE_EVENTS,
     TABLE_FUNDAMENTALS,
     TABLE_PRICES,
     TABLE_SP500,
@@ -38,6 +40,7 @@ TABLE_ROUTING: dict[str, str] = {
     "SP500": TABLE_SP500,
     "ACTIONS": TABLE_ACTIONS,
     "TICKERS": TABLE_TICKERS,
+    "EVENTS": TABLE_EVENTS,
 }
 
 
@@ -60,10 +63,16 @@ def _date_to_t_plus_1_open_series(dates: pl.Series) -> pl.Series:
 
 
 def _ensure_permaticker(
-    df: pl.DataFrame, tickers_map: dict[str, int] | None = None
+    df: pl.DataFrame,
+    tickers_map: dict[str, int] | None = None,
+    *,
+    tickers_history: pl.DataFrame | None = None,
+    date_col: str | None = None,
 ) -> pl.DataFrame:
     if "permaticker" in df.columns:
         return df.with_columns(pl.col("permaticker").cast(pl.Int64))
+    if tickers_history is not None and date_col is not None and date_col in df.columns:
+        return SharadarIngestor.resolve_permatickers(df, tickers_history, date_col=date_col)
     if tickers_map is None:
         raise ValueError(
             "Input Sharadar DataFrame lacks 'permaticker'; pass `tickers_map` built from TICKERS."
@@ -96,15 +105,79 @@ class SharadarIngestor:
         self.timeout_seconds = timeout_seconds
 
     @staticmethod
-    def build_tickers_map(tickers_df: pl.DataFrame) -> dict[str, int]:
-        """Build a `ticker -> permaticker` lookup from a normalized TICKERS table."""
+    def build_tickers_map(
+        tickers_df: pl.DataFrame,
+        *,
+        as_of: date | datetime | None = None,
+    ) -> dict[str, int]:
+        """Build a reuse-safe `ticker -> permaticker` lookup as of a decision date.
+
+        When a symbol is reused by a later `permaticker`, the mapping keeps the security
+        whose listing window covers `as_of`. Rows that are not yet available are ignored.
+        """
+        if tickers_df.is_empty():
+            return {}
+        hist = tickers_df
+        if as_of is not None:
+            cutoff_ts = (
+                as_of
+                if isinstance(as_of, datetime)
+                else decision_timestamp_utc(as_of)
+            )
+            if "available_time" in hist.columns:
+                hist = hist.filter(pl.col("available_time") <= cutoff_ts)
+            as_of_date = as_of.date() if isinstance(as_of, datetime) else as_of
+            if "firstpricedate" in hist.columns:
+                hist = hist.filter(
+                    pl.col("firstpricedate").is_null() | (pl.col("firstpricedate") <= as_of_date)
+                )
+            if "lastpricedate" in hist.columns:
+                hist = hist.filter(
+                    pl.col("lastpricedate").is_null() | (pl.col("lastpricedate") >= as_of_date)
+                )
+        if hist.is_empty():
+            return {}
+        sort_cols = ["ticker"]
+        if "available_time" in hist.columns:
+            sort_cols.append("available_time")
+        if "firstpricedate" in hist.columns:
+            sort_cols.append("firstpricedate")
+        latest = hist.sort(sort_cols).unique(subset=["ticker"], keep="last")
         return dict(
             zip(
-                tickers_df["ticker"].to_list(),
-                tickers_df["permaticker"].cast(pl.Int64).to_list(),
-                strict=False,
+                latest["ticker"].to_list(),
+                latest["permaticker"].cast(pl.Int64).to_list(),
+                strict=True,
             )
         )
+
+    @staticmethod
+    def resolve_permatickers(
+        df: pl.DataFrame,
+        tickers_history: pl.DataFrame,
+        *,
+        date_col: str = "date",
+    ) -> pl.DataFrame:
+        """Attach `permaticker` using the ticker identity active on each row date."""
+        if tickers_history.is_empty():
+            raise ValueError("tickers_history is empty; cannot resolve reused tickers.")
+        dates = df.select(pl.col(date_col).alias("_asof")).unique().to_series().to_list()
+        frames: list[pl.DataFrame] = []
+        for raw_d in dates:
+            if raw_d is None:
+                continue
+            as_of = raw_d if isinstance(raw_d, date) else date.fromisoformat(str(raw_d)[:10])
+            mapping = SharadarIngestor.build_tickers_map(tickers_history, as_of=as_of)
+            if not mapping:
+                continue
+            map_df = pl.DataFrame(
+                {"ticker": list(mapping.keys()), "permaticker": list(mapping.values())}
+            ).with_columns(pl.col("permaticker").cast(pl.Int64))
+            part = df.filter(pl.col(date_col) == as_of).join(map_df, on="ticker", how="inner")
+            frames.append(part)
+        if not frames:
+            return df.head(0).with_columns(pl.lit(None, dtype=pl.Int64).alias("permaticker"))
+        return pl.concat(frames, how="vertical")
 
     @staticmethod
     def normalize_tickers(df: pl.DataFrame) -> pl.DataFrame:
@@ -163,15 +236,30 @@ class SharadarIngestor:
                 pl.max_horizontal(avail_ts, first_ts).fill_null(now_utc).alias("available_time"),
             ]
         )
-        return out.select(list(TICKER_COLUMNS)).unique(subset=["permaticker"], keep="last")
+        # Keep bitemporal history. A reused ticker is a different permaticker; a later
+        # snapshot of the same permaticker is a new available_time row.
+        return (
+            out.select(list(TICKER_COLUMNS))
+            .unique(subset=["permaticker", "available_time"], keep="last")
+            .sort(["permaticker", "available_time"])
+        )
 
     @staticmethod
     def normalize_prices(
         df: pl.DataFrame,
         tickers_map: dict[str, int] | None = None,
+        *,
+        tickers_history: pl.DataFrame | None = None,
     ) -> pl.DataFrame:
         renamed = df.rename({c: c.lower() for c in df.columns})
-        renamed = _ensure_permaticker(renamed, tickers_map)
+        if "date" in renamed.columns:
+            renamed = renamed.with_columns(_parse_date_col("date").alias("date"))
+        renamed = _ensure_permaticker(
+            renamed,
+            tickers_map,
+            tickers_history=tickers_history,
+            date_col="date",
+        )
         out = renamed.with_columns(
             [
                 pl.col("permaticker").cast(pl.Int64),
@@ -219,9 +307,17 @@ class SharadarIngestor:
         tickers_map: dict[str, int] | None = None,
         *,
         dimensions: tuple[str, ...] = ("ARQ", "ART"),
+        tickers_history: pl.DataFrame | None = None,
     ) -> pl.DataFrame:
         renamed = df.rename({c: c.lower() for c in df.columns})
-        renamed = _ensure_permaticker(renamed, tickers_map)
+        if "datekey" in renamed.columns:
+            renamed = renamed.with_columns(_parse_date_col("datekey").alias("datekey"))
+        renamed = _ensure_permaticker(
+            renamed,
+            tickers_map,
+            tickers_history=tickers_history,
+            date_col="datekey",
+        )
         if "dimension" in renamed.columns:
             renamed = renamed.filter(pl.col("dimension").is_in(list(dimensions)))
         else:
@@ -310,24 +406,90 @@ class SharadarIngestor:
         out = out.with_columns([ts.alias("event_time"), ts.alias("available_time")])
         return out.select(list(ACTION_COLUMNS)).sort(["date", "permaticker"])
 
+    @staticmethod
+    def normalize_events(
+        df: pl.DataFrame,
+        tickers_map: dict[str, int] | None = None,
+        *,
+        tickers_history: pl.DataFrame | None = None,
+    ) -> pl.DataFrame:
+        renamed = df.rename({c: c.lower() for c in df.columns})
+        date_col = "date" if "date" in renamed.columns else "eventdate"
+        if date_col != "date" and date_col in renamed.columns:
+            renamed = renamed.rename({date_col: "date"})
+        if "date" in renamed.columns:
+            renamed = renamed.with_columns(_parse_date_col("date").alias("date"))
+        renamed = _ensure_permaticker(
+            renamed,
+            tickers_map,
+            tickers_history=tickers_history,
+            date_col="date",
+        )
+        text_col = "event_text" if "event_text" in renamed.columns else None
+        if text_col is None:
+            for candidate in ("eventtext", "text", "headline"):
+                if candidate in renamed.columns:
+                    text_col = candidate
+                    break
+        code_col = "eventcodes" if "eventcodes" in renamed.columns else None
+        if code_col is None:
+            for candidate in ("eventcode", "code"):
+                if candidate in renamed.columns:
+                    code_col = candidate
+                    break
+        out = renamed.with_columns(
+            [
+                pl.col("permaticker").cast(pl.Int64),
+                pl.col("ticker").cast(pl.String),
+                (
+                    pl.col(code_col).cast(pl.String)
+                    if code_col is not None
+                    else pl.lit("8K")
+                ).alias("eventcodes"),
+                (
+                    pl.col(text_col).cast(pl.String)
+                    if text_col is not None
+                    else pl.lit("")
+                ).alias("event_text"),
+            ]
+        )
+        ts = _date_to_decision_ts_series(out["date"])
+        avail = _date_to_t_plus_1_open_series(out["date"])
+        out = out.with_columns(
+            [
+                ts.alias("event_time"),
+                pl.max_horizontal(avail, ts).alias("available_time"),
+            ]
+        )
+        return out.select(list(EVENT_COLUMNS)).sort(["date", "permaticker"])
+
     def normalize(
         self,
         table_code: str,
         df: pl.DataFrame,
         *,
         tickers_map: dict[str, int] | None = None,
+        tickers_history: pl.DataFrame | None = None,
     ) -> pl.DataFrame:
         code = table_code.upper()
         if code in ("SEP", "SFP"):
-            return self.normalize_prices(df, tickers_map=tickers_map)
+            return self.normalize_prices(
+                df, tickers_map=tickers_map, tickers_history=tickers_history
+            )
         if code == "SF1":
-            return self.normalize_fundamentals(df, tickers_map=tickers_map)
+            return self.normalize_fundamentals(
+                df, tickers_map=tickers_map, tickers_history=tickers_history
+            )
         if code == "SP500":
             return self.normalize_sp500(df, tickers_map=tickers_map)
         if code == "ACTIONS":
             return self.normalize_actions(df, tickers_map=tickers_map)
         if code == "TICKERS":
             return self.normalize_tickers(df)
+        if code == "EVENTS":
+            return self.normalize_events(
+                df, tickers_map=tickers_map, tickers_history=tickers_history
+            )
         raise ValueError(f"Unsupported Sharadar table code: {table_code!r}")
 
     def ingest_file(
@@ -341,18 +503,52 @@ class SharadarIngestor:
         """Read a bulk Sharadar `.zip`, `.parquet`, or `.csv` export and normalize it."""
         fpath = Path(path)
         raw_df = self._read_bulk_file(fpath)
-        normalized = self.normalize(table_code, raw_df, tickers_map=tickers_map)
+        history = None
+        if store is not None and store.has_table(TABLE_TICKERS):
+            history = store.read_raw_table(TABLE_TICKERS)
+        normalized = self.normalize(
+            table_code,
+            raw_df,
+            tickers_map=tickers_map,
+            tickers_history=history,
+        )
         if store is not None:
-            dest_name = TABLE_ROUTING[table_code.upper()]
-            if table_code.upper() in ("SEP", "SFP") and store.has_table(dest_name):
-                existing = store.read_raw_table(dest_name)
-                normalized = (
-                    pl.concat([existing, normalized], how="vertical")
-                    .unique(subset=["permaticker", "date"], keep="last")
-                    .sort(["date", "permaticker"])
-                )
-            store.write_table(dest_name, normalized)
+            self._write_normalized(store, table_code, normalized)
         return normalized
+
+    @staticmethod
+    def _write_normalized(store: PITStore, table_code: str, normalized: pl.DataFrame) -> None:
+        """Persist a normalized table, merging SEP/SFP prices and appending ticker history."""
+        code = table_code.upper()
+        dest_name = TABLE_ROUTING[code]
+        if normalized.is_empty():
+            return
+        if code in ("SEP", "SFP") and store.has_table(dest_name):
+            existing = store.read_raw_table(dest_name)
+            normalized = (
+                pl.concat([existing, normalized], how="vertical")
+                .unique(subset=["permaticker", "date"], keep="last")
+                .sort(["date", "permaticker"])
+            )
+        elif code == "TICKERS" and store.has_table(dest_name):
+            existing = store.read_raw_table(dest_name)
+            normalized = (
+                pl.concat([existing, normalized], how="vertical")
+                .unique(subset=["permaticker", "available_time"], keep="last")
+                .sort(["permaticker", "available_time"])
+            )
+        elif code in ("EVENTS", "ACTIONS", "SP500", "SF1") and store.has_table(dest_name):
+            existing = store.read_raw_table(dest_name)
+            key = {
+                "EVENTS": ["permaticker", "date", "eventcodes", "available_time"],
+                "ACTIONS": ["permaticker", "date", "action", "available_time"],
+                "SP500": ["permaticker", "date", "action", "available_time"],
+                "SF1": ["permaticker", "dimension", "datekey", "available_time"],
+            }[code]
+            normalized = pl.concat([existing, normalized], how="vertical").unique(
+                subset=key, keep="last"
+            )
+        store.write_table(dest_name, normalized)
 
     @staticmethod
     def _read_bulk_file(path: Path) -> pl.DataFrame:
@@ -415,7 +611,15 @@ class SharadarIngestor:
         if not frames:
             return pl.DataFrame()
         raw_df = pl.concat(frames, how="vertical_relaxed")
-        normalized = self.normalize(code, raw_df, tickers_map=tickers_map)
+        history = None
+        if store is not None and store.has_table(TABLE_TICKERS):
+            history = store.read_raw_table(TABLE_TICKERS)
+        normalized = self.normalize(
+            code,
+            raw_df,
+            tickers_map=tickers_map,
+            tickers_history=history,
+        )
         if store is not None:
-            store.write_table(TABLE_ROUTING[code], normalized)
+            self._write_normalized(store, code, normalized)
         return normalized

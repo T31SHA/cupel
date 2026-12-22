@@ -8,6 +8,7 @@ import polars as pl
 from cupel.data.pit_store import PITStore
 from cupel.schemas import (
     TABLE_ACTIONS,
+    TABLE_EVENTS,
     TABLE_FUNDAMENTALS,
     TABLE_MACRO,
     TABLE_PRICES,
@@ -123,15 +124,38 @@ ACTIONS_SCHEMA = pa.DataFrameSchema(
     strict=False,
 )
 
+def _unique_permaticker_available_check(data: pa.PolarsData) -> pl.LazyFrame:
+    return data.lazyframe.select(
+        pl.struct(["permaticker", "available_time"]).is_duplicated().not_()
+    )
+
+
 TICKERS_SCHEMA = pa.DataFrameSchema(
     columns={
-        "permaticker": pa.Column(pl.Int64, nullable=False, unique=True, checks=pa.Check.gt(0)),
+        "permaticker": pa.Column(pl.Int64, nullable=False, checks=pa.Check.gt(0)),
         "ticker": pa.Column(pl.String, nullable=False),
         "name": pa.Column(pl.String, nullable=False),
         "sector": pa.Column(pl.String, nullable=False),
         "industry": pa.Column(pl.String, nullable=False),
         "category": pa.Column(pl.String, nullable=False),
         "isdelisted": pa.Column(pl.Boolean, nullable=False),
+        "event_time": pa.Column(UTC_DT, nullable=False),
+        "available_time": pa.Column(UTC_DT, nullable=False),
+    },
+    checks=[
+        pa.Check(_bitemporal_check, name="available_ge_event_time"),
+        pa.Check(_unique_permaticker_available_check, name="unique_permaticker_available_time"),
+    ],
+    strict=False,
+)
+
+EVENTS_SCHEMA = pa.DataFrameSchema(
+    columns={
+        "permaticker": pa.Column(pl.Int64, nullable=False, checks=pa.Check.gt(0)),
+        "ticker": pa.Column(pl.String, nullable=False),
+        "date": pa.Column(pl.Date, nullable=False),
+        "eventcodes": pa.Column(pl.String, nullable=False),
+        "event_text": pa.Column(pl.String, nullable=False),
         "event_time": pa.Column(UTC_DT, nullable=False),
         "available_time": pa.Column(UTC_DT, nullable=False),
     },
@@ -158,6 +182,7 @@ TABLE_SCHEMAS: dict[str, pa.DataFrameSchema] = {
     TABLE_SP500: SP500_SCHEMA,
     TABLE_ACTIONS: ACTIONS_SCHEMA,
     TABLE_TICKERS: TICKERS_SCHEMA,
+    TABLE_EVENTS: EVENTS_SCHEMA,
     TABLE_MACRO: MACRO_SCHEMA,
 }
 

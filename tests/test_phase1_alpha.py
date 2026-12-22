@@ -469,4 +469,19 @@ def test_phase1_pipeline_end_to_end(synthetic_store: PITStore, tmp_path: Path) -
     assert summary.n_eff_trials >= 1.0
     assert np.isfinite(summary.ff5_alpha_tstat)
     assert summary.annual_turnover > 0.0
-    assert TrialLedger(ledger_db).count_trials() == 6
+    ledger = TrialLedger(ledger_db)
+    assert ledger.count_trials() >= 5
+    variants = {row["config"].get("variant") for row in ledger.list_trials()}
+    assert "ensemble_optimizer" in variants
+    assert "lgbm_only" in variants
+    assert "xgb_only" in variants
+    assert "ensemble_alt_seed" in variants
+    assert gate.metrics["cpcv_purge_days"] >= 6.0
+    assert gate.metrics["cpcv_embargo_days"] >= 21.0
+    assert gate.thresholds["min_sharpe"] == 1.0
+    assert gate.thresholds["min_dsr"] == 0.95
+    assert gate.thresholds["max_pbo"] == 0.10
+    assert gate.thresholds["min_ff5_tstat"] == 2.5
+    # Synthetic lake is not expected to clear Hard Gate 1.
+    assert gate.passed is False
+    assert summary.gate_passed is False

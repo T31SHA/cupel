@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, time
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -126,6 +128,35 @@ class AlfredIngestor:
                 http.close()
 
         return self.normalize_observations(series_id, payload.get("observations", []))
+
+    def ingest_json_file(
+        self,
+        path: Path | str,
+        series_id: str,
+        *,
+        store: PITStore | None = None,
+    ) -> pl.DataFrame:
+        """Ingest a local ALFRED/FRED JSON fixture without calling the live API."""
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+        if isinstance(payload, list):
+            observations = payload
+        elif isinstance(payload, dict):
+            observations = payload.get("observations", [])
+        else:
+            raise ValueError(f"Unsupported ALFRED fixture payload in {path}")
+        normalized = self.normalize_observations(series_id, observations)
+        if store is not None and not normalized.is_empty():
+            frames = [normalized]
+            if store.has_table(TABLE_MACRO):
+                frames.insert(0, store.read_raw_table(TABLE_MACRO))
+            combined = (
+                pl.concat(frames, how="vertical")
+                .unique(subset=["series_id", "date", "realtime_start"], keep="last")
+                .sort(["series_id", "date", "available_time"])
+            )
+            store.write_table(TABLE_MACRO, combined)
+            return combined
+        return normalized
 
     def sync_to_store(
         self,

@@ -18,7 +18,9 @@ from datetime import date
 import numpy as np
 import polars as pl
 
-from cupel.schemas import HEDGE_TICKER
+from cupel.config import CupelSettings
+from cupel.portfolio.optimizer import optimize_portfolio
+from cupel.schemas import HEDGE_TICKER, AlphaPrediction
 
 TRADING_DAYS_PER_YEAR = 252.0
 SQRT_252 = math.sqrt(TRADING_DAYS_PER_YEAR)
@@ -135,6 +137,108 @@ def _prepare_spy_series(
     return proxy_ret, proxy_px, proxy_adv, proxy_dvol
 
 
+def expected_backtest_slippage_bps(
+    *,
+    quantity: float,
+    price: float,
+    adv_dollar: float,
+    daily_vol: float,
+    impact_eta: float = 0.1,
+) -> float:
+    """Phase 1 square-root impact in bps: `eta * daily_vol * sqrt(trade_usd / ADV)`."""
+    trade_usd = abs(float(quantity)) * max(float(price), 0.0)
+    participation = trade_usd / max(float(adv_dollar), 1.0)
+    impact_rate = min(
+        float(impact_eta) * max(float(daily_vol), 0.0) * math.sqrt(participation),
+        0.05,
+    )
+    return round(impact_rate * 10_000.0, 6)
+
+
+def _optimizer_target_weights(
+    *,
+    predictions_df: pl.DataFrame,
+    prices_df: pl.DataFrame,
+    as_of: date,
+    perms: list[int],
+    settings: CupelSettings,
+    spy_prices: pl.DataFrame | None,
+) -> tuple[np.ndarray | None, float]:
+    """Build Stage 1 optimizer weights for one rebalance date."""
+    day = predictions_df.filter(pl.col("date") == as_of)
+    if day.is_empty():
+        return None, 0.0
+    signals: list[AlphaPrediction] = []
+    for row in day.iter_rows(named=True):
+        score = row.get("score")
+        if score is None or not np.isfinite(float(score)):
+            continue
+        signals.append(
+            AlphaPrediction(
+                date=as_of,
+                permaticker=int(row["permaticker"]),
+                ticker=str(row.get("ticker") or row["permaticker"]),
+                score=float(score),
+                expected_return=float(row.get("expected_return") or float(score) * 0.01),
+                vol_20d=max(float(row.get("vol_20d") or 0.20), 0.0),
+                sector=str(row.get("sector") or "Unknown"),
+                model_id=str(row.get("model_id") or "allocator"),
+            )
+        )
+    if len(signals) < settings.min_positions:
+        return None, 0.0
+
+    px_col = "closeadj" if "closeadj" in prices_df.columns else "close"
+    hist = (
+        prices_df.filter(pl.col("date") <= as_of)
+        .select(["date", "ticker", px_col])
+        .sort(["ticker", "date"])
+        .with_columns(pl.col(px_col).pct_change().over("ticker").fill_null(0.0).alias("ret"))
+        .select(["date", "ticker", "ret"])
+        .pivot(on="ticker", index="date", values="ret", aggregate_function="last")
+        .sort("date")
+        .tail(252)
+    )
+    spy_ret = None
+    if spy_prices is not None and not spy_prices.is_empty():
+        spy_hist = (
+            spy_prices.filter(pl.col("date") <= as_of)
+            .sort("date")
+            .with_columns(
+                pl.col(px_col if px_col in spy_prices.columns else "close")
+                .pct_change()
+                .fill_null(0.0)
+                .alias("spy_ret")
+            )
+            .tail(hist.height)
+        )
+        if spy_hist.height == hist.height:
+            spy_ret = spy_hist["spy_ret"].to_numpy()
+
+    try:
+        weights = optimize_portfolio(
+            signals,
+            hist,
+            settings=settings,
+            spy_returns=spy_ret,
+            rebalance_date=as_of,
+        )
+    except ValueError:
+        return None, 0.0
+
+    perm_index = {perm: i for i, perm in enumerate(perms)}
+    next_w = np.zeros(len(perms), dtype=np.float64)
+    spy_w = 0.0
+    for weight in weights:
+        if weight.is_hedge:
+            spy_w = float(weight.target_weight)
+            continue
+        idx = perm_index.get(int(weight.permaticker))
+        if idx is not None:
+            next_w[idx] = float(weight.target_weight)
+    return next_w, spy_w
+
+
 def run_panel_backtest(
     predictions_df: pl.DataFrame,
     prices_df: pl.DataFrame,
@@ -147,6 +251,9 @@ def run_panel_backtest(
     impact_eta: float = 0.1,
     spy_borrow_annual_bps: float = 30.0,
     min_rebalance_dw: float = 0.005,
+    use_optimizer: bool = False,
+    settings: CupelSettings | None = None,
+    exposure_by_date: dict[date, float] | None = None,
 ) -> BacktestResult:
     """Run a fast vectorized daily panel backtest with market impact, IBKR Pro fees, & SPY hedge.
 
@@ -302,7 +409,7 @@ def run_panel_backtest(
         if pending_target_w is not None and pending_target_spy is not None:
             target_w = np.where(alive_t, pending_target_w, 0.0)
             target_sum = float(np.sum(target_w))
-            if target_sum > 1e-9:
+            if (not use_optimizer) and target_sum > 1e-9:
                 target_w = target_w / target_sum
             target_spy = pending_target_spy if target_sum > 1e-9 else 0.0
 
@@ -375,16 +482,38 @@ def run_panel_backtest(
             valid_sig = alive_t & np.isfinite(scores_t)
             n_valid = int(np.sum(valid_sig))
             if n_valid > 0:
-                k = min(top_k, n_valid)
-                valid_idx = np.flatnonzero(valid_sig)
-                # Deterministic descending sort by score (tie-break by permaticker index)
-                order = np.argsort(-scores_t[valid_idx], kind="mergesort")
-                chosen = valid_idx[order[:k]]
-                next_w = np.zeros(n_len, dtype=np.float64)
-                next_w[chosen] = 1.0 / float(k)
-                pending_target_w = next_w
-                pending_target_spy = -float(spy_hedge_beta) if spy_hedge_beta > 0.0 else 0.0
-                days_since_rebal = 0
+                throttle = 1.0
+                if exposure_by_date is not None:
+                    throttle = float(exposure_by_date.get(dates[t], 1.0))
+                    throttle = min(max(throttle, 0.0), 1.0)
+                if use_optimizer:
+                    next_w, next_spy = _optimizer_target_weights(
+                        predictions_df=predictions_df,
+                        prices_df=eq_prices,
+                        as_of=dates[t],
+                        perms=perms,
+                        settings=settings or CupelSettings(),
+                        spy_prices=resolved_spy,
+                    )
+                    if next_w is None:
+                        days_since_rebal += 0
+                    else:
+                        pending_target_w = next_w * throttle
+                        pending_target_spy = float(next_spy) * throttle
+                        days_since_rebal = 0
+                else:
+                    k = min(top_k, n_valid)
+                    valid_idx = np.flatnonzero(valid_sig)
+                    # Deterministic descending sort by score (tie-break by permaticker index)
+                    order = np.argsort(-scores_t[valid_idx], kind="mergesort")
+                    chosen = valid_idx[order[:k]]
+                    next_w = np.zeros(n_len, dtype=np.float64)
+                    next_w[chosen] = (1.0 / float(k)) * throttle
+                    pending_target_w = next_w
+                    pending_target_spy = (
+                        -float(spy_hedge_beta) * throttle if spy_hedge_beta > 0.0 else 0.0
+                    )
+                    days_since_rebal = 0
 
     running_max = np.maximum.accumulate(equity_arr)
     drawdowns = equity_arr / np.maximum(running_max, 1e-9) - 1.0

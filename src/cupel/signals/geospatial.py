@@ -25,6 +25,47 @@ DEFAULT_PUBLICATION_LAG_DAYS = 3
 TRACK_B_PERMATICKERS: dict[str, int] = {
     sym: 200001 + idx for idx, sym in enumerate(TRACK_B_ETFS, start=1)
 }
+def _next_session_date(ts: datetime | date) -> date:
+    """Map a climate availability timestamp onto the next weekday session date."""
+    d = ts.date() if isinstance(ts, datetime) else ts
+    while d.weekday() >= 5:
+        d += timedelta(days=1)
+    return d
+
+
+def map_track_b_geo_to_equities(geo_df: pl.DataFrame, equity_panel: pl.DataFrame) -> pl.DataFrame:
+    """Map Track B climate scores onto equity sectors that exist in the traded panel."""
+    if geo_df.is_empty() or equity_panel.is_empty():
+        return geo_df.head(0)
+    commodity = geo_df.filter(pl.col("ticker").is_in(["GLD", "DBC", "DBA"]))
+    em = geo_df.filter(pl.col("ticker").is_in(["EZA", "AFK", "EWZ"]))
+    commodity_daily = (
+        commodity.group_by("date").agg(pl.col("score").mean().alias("score"))
+        if not commodity.is_empty()
+        else pl.DataFrame(schema={"date": pl.Date, "score": pl.Float64})
+    )
+    em_daily = (
+        em.group_by("date").agg(pl.col("score").mean().alias("score"))
+        if not em.is_empty()
+        else pl.DataFrame(schema={"date": pl.Date, "score": pl.Float64})
+    )
+    names = equity_panel.select(["date", "ticker", "sector"]).unique()
+    commodity_names = names.filter(pl.col("sector").is_in(["Energy", "Materials"]))
+    em_names = names.filter(pl.col("sector").is_in(["Financials", "Industrials"]))
+    frames: list[pl.DataFrame] = []
+    if not commodity_daily.is_empty() and not commodity_names.is_empty():
+        frames.append(commodity_names.join(commodity_daily, on="date", how="inner"))
+    if not em_daily.is_empty() and not em_names.is_empty():
+        frames.append(em_names.join(em_daily, on="date", how="inner"))
+    if not frames:
+        return geo_df.head(0)
+    return (
+        pl.concat(frames, how="vertical")
+        .unique(subset=["date", "ticker"], keep="last")
+        .select(["date", "ticker", "score"])
+    )
+
+
 TRACK_B_SECTORS: dict[str, str] = {
     "EZA": "Materials",
     "AFK": "Financials",
@@ -521,7 +562,12 @@ def build_geospatial_alpha_signals(
             _causal_z("_tmax_7d", "heatwave_z"),
             _causal_z("_sm_14d", "soil_moisture_z"),
             _causal_z("_ndvi_14d", "ndvi_anomaly"),
-            pl.col("available_time").dt.date().alias("signal_date"),
+            pl.col("available_time")
+            .map_elements(
+                lambda ts: _next_session_date(ts),
+                return_dtype=pl.Date,
+            )
+            .alias("signal_date"),
         ]
     ).with_columns(
         (
