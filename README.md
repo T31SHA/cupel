@@ -1,16 +1,29 @@
 # Project Cupel
 
-Anti-overfitting systematic quantitative equity and climate/geospatial market prediction platform built on strict bitemporal point-in-time (PIT) engineering and research-to-live code parity.
+Offline research scaffold for a systematic equity and climate/geospatial platform. The code implements Phases 0–4 on a synthetic bitemporal lake and a paper broker. It is not live-onboarding ready.
+
+## Current synthetic Hard Gate results
+
+These figures are from `uv run cupel init-synthetic` (seed 42, 60 names, 2013–2025) followed by `uv run cupel run-e2e` with the sealed vault at `2024-01-01`. Thresholds were not changed.
+
+| Gate | Result | What was measured |
+|---|---|---|
+| **Hard Gate 0** | PASS | SHA-256 manifests and Pandera QA on the synthetic lake, including `events`. |
+| **Hard Gate 1** | FAIL | `run-e2e` Stage 1 optimizer book, pre-vault walk-forward: net Sharpe **0.291**, DSR **0.825**, PBO **0.633**, FF5+Mom alpha t-stat **0.518**. The research `run_phase1_pipeline` path on the same lake also FAIL: Sharpe **0.088**, DSR **0.607**, PBO **0.562**, FF5 t **-0.285**. Thresholds remain Sharpe ≥ 1.0, DSR ≥ 0.95, PBO ≤ 0.10, FF5 t ≥ 2.5. Vault Sharpe is diagnostic only (`run-e2e` 0.890; Phase 1 pipeline 0.917). |
+| **Hard Gate 2** | FAIL | Paper realized slippage **1.607 bps** vs Phase 1 backtest expected slippage **0.033 bps** (relative deviation **4711.86%**, tolerance ±15%). Expected cost is not a replay of the paper broker formula. |
+| **Hard Gate 3** | FAIL | Sharpe lift **+0.001** and MaxDD reduction **8.3%**. Thresholds remain Sharpe lift ≥ 0.15 or MaxDD reduction ≥ 15%. |
+
+A FAIL on synthetic data is the current recorded result. Do not treat it as a live promotion.
 
 ## Architecture Overview (Phases 0–4)
 
-| Phase | Package(s) | Core Capabilities & Hard Gates |
+| Phase | Package(s) | What the code does today |
 |---|---|---|
-| **Phase 0: Bitemporal PIT Core** | `cupel.data`, `cupel.schemas`, `cupel.config` | Immutable Parquet data lake (`prices`, `fundamentals`, `sp500`, `actions`, `tickers`, `macro`), SHA-256 manifests, Sharadar Direct + ALFRED ingestors, 12-year deterministic synthetic PIT lake, DuckDB `ASOF JOIN` panel builder, strict T+1 (`available_time <= decision_time`) filtering, and Pandera QA (**Hard Gate 0**). |
-| **Phase 1: GBDT Alpha & Anti-Overfitting Validation** | `cupel.features`, `cupel.models`, `cupel.validation` | Cross-sectional sector-neutralized & Gauss-Rank equity/fundamental/ALFRED features, expanding/rolling `WalkForwardGBDTEnsemble` (LightGBM + XGBoost) with purge gap and sealed vault evaluation, Polars/NumPy daily panel simulator, `CombinatorialPurgedCV`, CSCV/PBO, `N_eff`-adjusted DSR (`TrialLedger`), and FF5+Mom HAC attribution (**Hard Gate 1**). |
-| **Phase 2: Portfolio Optimization & Execution OMS** | `cupel.portfolio`, `cupel.execution` | Single-stage Ledoit-Wolf shrinkage SLSQP optimizer enforcing Stage 1 mandate constraints (15–35 names, `<=5%` single name, `<=20%` sector, `<=1.5x` gross leverage, `SPY` beta hedge), no-trade bands, crash-durable SQLite `RiskSupervisor` kill-switches (`-2%` daily halt, `-8%` soft de-risk, `-12%` hard flatten), `ExecutionReconciler`, `PaperBrokerAdapter`, and `IBKRProAdapter` (`ib_async`, IBKR Pro Tiered fees) (**Hard Gate 2**). |
-| **Phase 3: Alternative Data, DL Vol & Track B Geospatial ML** | `cupel.signals` | SEC 8-K `Filing8KExtractor` with strict LLM knowledge-cutoff guard + FinBERT/lexicon scorer, causal `TemporalVolForecaster` (multi-horizon quantile vol + regime exposure throttles), NASA POWER climate client & Track B Africa/EM/commodity geospatial alpha signals (`EZA`, `AFK`, `GLD`, `DBC`, `DBA`, `EWZ`), and OLS-orthogonal signal blending (**Hard Gate 3**). |
-| **Phase 4: B2B Analytics Portal, CLI & Ops** | `cupel.api`, `cupel.cli`, `cupel.dashboard`, `docker/` | FastAPI B2B portal (`/health`, `/metrics`, `/v1/universe`, `/v1/pit/audit`, `/v1/gates/summary`, `/v1/signals/latest`, `/v1/portfolio/target`, `/v1/risk/status`, `/v1/risk/kill-switch`, `/v1/analytics/drift`), PSI/KS/rolling-60d IC drift monitors, Prometheus metrics, Typer + Rich CLI (`cupel`), Streamlit Quant Lab dashboard, and multi-stage Docker Compose stack (**Hard Gate 4**). |
+| **Phase 0: Bitemporal PIT Core** | `cupel.data`, `cupel.schemas`, `cupel.config` | Immutable Parquet lake (`prices`, `fundamentals`, `sp500`, `actions`, `tickers`, `events`, `macro`), SHA-256 manifests, fixture Sharadar/ALFRED ingest, 12-year synthetic lake, DuckDB `ASOF JOIN` panel builder, T+1 visibility, ticker history keyed by `permaticker`, Hard Gate 0. |
+| **Phase 1: GBDT Alpha & Validation** | `cupel.features`, `cupel.models`, `cupel.validation` | Cross-sectional features, walk-forward LightGBM+XGBoost, sealed vault, Stage 1 optimizer backtest for Hard Gate 1, CPCV diagnostic with purge ≥ horizon+1 and embargo ≥ 21, TrialLedger DSR/PBO, FF5+Mom attribution. |
+| **Phase 2: Portfolio & Paper OMS** | `cupel.portfolio`, `cupel.execution` | Ledoit-Wolf SLSQP optimizer (15–35 names, 5% / 20% / 1.5x caps, SPY hedge), SQLite `RiskSupervisor`, fill-ledger restore for `PaperBrokerAdapter`, Hard Gate 2 vs the backtest cost model. `IBKRProAdapter` is present and reads `IBKR_HOST` / `IBKR_PORT`; live sessions are not part of the offline path. |
+| **Phase 3: Alt Data & Track B** | `cupel.signals` | Historical 8-K NLP from `events`, expanding as-of vol throttle applied to exposure after ranking, Track B climate scores mapped onto overlapping equity sectors, Hard Gate 3. |
+| **Phase 4: Portal, CLI & Ops** | `cupel.api`, `cupel.cli`, `cupel.dashboard` | FastAPI portal, Prometheus metrics, Typer CLI, Streamlit dashboard. Portal kill-switch reads and writes the same SQLite state as `RiskSupervisor`. Docker Compose exists in-tree and is unused by the offline workflow. |
 
 ## Quickstart
 
@@ -29,13 +42,14 @@ uv run pytest -v
 uv run cupel init-synthetic
 uv run cupel pit-audit
 
-# Run the complete offline Phases 0-4 pipeline and write portal artifacts
+# Ingest local fixture files only. These commands do not call Sharadar or FRED.
+uv run cupel ingest-sharadar --table SEP --path path/to/SEP.csv --data-dir data/pit
+uv run cupel ingest-alfred --path path/to/cpi.json --series CPIAUCSL --data-dir data/pit
+
+# Offline Phases 0-4 runner. Synthetic Hard Gate 1/2/3 currently record FAIL.
 uv run cupel run-e2e
 
-# Inspect PIT manifests, kill-switch status, and saved artifacts
 uv run cupel status
-
-# Serve the FastAPI B2B analytics & risk portal on http://0.0.0.0:8000
 uv run cupel serve-api --host 0.0.0.0 --port 8000
 ```
 
@@ -44,39 +58,30 @@ uv run cupel serve-api --host 0.0.0.0 --port 8000
 ```bash
 uv sync --extra dl      # PyTorch backend for TemporalVolForecaster
 uv sync --extra nlp     # HuggingFace Transformers backend for FinBERTScorer
-uv sync --extra broker  # ib_async for live/paper IBKR Pro execution
+uv sync --extra broker  # ib_async for IBKR Pro; unused until a paper Gateway session exists
 uv sync --extra ui      # Streamlit + Plotly Quant Lab dashboard
 uv sync --extra mlops   # MLflow, SHAP, Optuna
 ```
 
-### 4. Docker Compose
+## Environment variables
 
-```bash
-# Core API portal only (http://localhost:8000)
-docker compose -f docker/docker-compose.yml up --build
-
-# Full ops stack (API + Prometheus :9090 + Grafana :3000 + TimescaleDB :5432)
-docker compose -f docker/docker-compose.yml --profile ops up --build
-```
-
-## Required Environment Variables for Live Onboarding
-
-Create a `.env` file (or export in your deployment environment) before switching from the offline synthetic lake and paper broker to live feeds and brokerage execution:
+Copy `.env.example` for local names. Do not commit secrets. Live vendor keys are not required for the offline lake, tests, or `run-e2e`.
 
 | Variable | Purpose | Notes |
 |---|---|---|
-| `SHARADAR_API_KEY` | Sharadar Direct Full-History API key (`SEP`, `SFP`, `SF1`, `SP500`, `ACTIONS`, `TICKERS`, `EVENTS`) | Also supported as `CUPEL_SHARADAR_API_KEY` via `CupelSettings`. |
-| `FRED_API_KEY` | St. Louis Fed ALFRED / FRED API key (free) for true vintage macro series | Also supported as `CUPEL_FRED_API_KEY` via `CupelSettings`. |
-| `IBKR_HOST` | IBKR Gateway / TWS host address (e.g. `127.0.0.1`) | Used by `IBKRConfig` / `IBKRProAdapter` (`ib_async`). |
-| `IBKR_PORT` | IBKR Gateway / TWS port (`4002` Gateway Paper, `4001` Gateway Live, `7497` TWS Paper, `7496` TWS Live) | Start on paper port `4002` and verify Hard Gate 2 slippage parity before live trading. |
-| `CUPEL_API_KEY` | Shared secret enforced via `X-Cupel-API-Key` header on `/v1/*` routes | Open in local dev when unset; required in staging/production. `/health` and `/metrics` remain open for probes. |
-| `CUPEL_DATA_DIR` / `CUPEL_ARTIFACTS_DIR` | Override default `data/pit` and `artifacts` directories | Defaults work out-of-the-box locally and inside Docker (`/app/data/pit`, `/app/artifacts`). |
+| `SHARADAR_API_KEY` | Sharadar credential alias | Also `CUPEL_SHARADAR_API_KEY`. Unused by fixture ingest. Live endpoint confirmation still waits on a real key. |
+| `FRED_API_KEY` | ALFRED / FRED credential alias | Also `CUPEL_FRED_API_KEY`. Unused by JSON fixture ingest. |
+| `IBKR_HOST` | IBKR Gateway / TWS host | Also `CUPEL_IBKR_HOST`. Loaded by `IBKRConfig`. |
+| `IBKR_PORT` | IBKR Gateway / TWS port | Also `CUPEL_IBKR_PORT`. |
+| `CUPEL_API_KEY` | Optional `X-Cupel-API-Key` on `/v1/*` | Open in local dev when unset. |
+| `CUPEL_DATA_DIR` / `CUPEL_ARTIFACTS_DIR` | Lake and artifact directories | Defaults: `data/pit`, `artifacts`. |
 
 ## Test Suites
 
-- `tests/test_pit_gate.py` — Hard Gate 0 bitemporal PIT, survivorship, restatement, T+1, and SHA-256 manifest verification.
-- `tests/test_phase1_alpha.py` — Cross-sectional features, walk-forward GBDTs, panel backtest, CPCV/PBO, DSR, and FF5+Mom attribution.
-- `tests/test_phase2_portfolio_exec.py` — Ledoit-Wolf optimizer, Stage 1 constraints, kill-switch persistence, paper & IBKR Pro execution, Hard Gate 2.
-- `tests/test_phase3_signals.py` — 8-K NLP cutoff guard, FinBERT/lexicon scoring, temporal vol quantiles, NASA POWER / Track B geospatial ML, Hard Gate 3.
-- `tests/test_phase4_api_cli.py` — FastAPI routes, API key auth, PSI/KS/IC drift telemetry, Prometheus metrics, Typer CLI, dashboard lazy imports.
-- `tests/test_e2e_pipeline.py` — Full cross-phase Phases 0–4 end-to-end integration and `cupel run-e2e` verification.
+- `tests/test_pit_gate.py` — Hard Gate 0, ticker reuse, future perturbation of tickers/ACTIONS, env aliases, SEP+SFP merge.
+- `tests/test_phase1_alpha.py` — Features, walk-forward GBDTs, optimizer Gate 1 path, CPCV diagnostic settings, honest synthetic Gate 1 FAIL.
+- `tests/test_phase2_portfolio_exec.py` — Optimizer caps, kill-switch persistence, paper and IBKR adapter contracts, Hard Gate 2 unit cases.
+- `tests/test_phase3_signals.py` — 8-K cutoff, vol throttle recorded without rescaling ranks, Track B helpers, Hard Gate 3 boundaries.
+- `tests/test_phase4_api_cli.py` — FastAPI routes, auth, drift, CLI, dashboard imports.
+- `tests/test_e2e_pipeline.py` — Cross-phase integration and `cupel run-e2e`. Gate 1/3 FAIL on the synthetic path; Gate 2 is scored against the backtest cost model and is not required to pass.
+- `tests/test_improvement_regressions.py` — Paper-broker restart, omitted sector map, daily kill without SOD NAV, circular Gate 2 contrast, rank-changing blend, 15-name 5% cap, portal kill-switch vs reconciler, fixture ingest CLI.

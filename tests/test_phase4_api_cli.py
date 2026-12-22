@@ -159,7 +159,7 @@ def test_health_and_metrics_endpoints(shared_synthetic_lake: Path, tmp_path: Pat
     body = health_resp.json()
     assert body["status"] == "ok"
     assert body["manifest_integrity"]["passed"] is True
-    assert body["manifest_integrity"]["tables_checked"] == 6
+    assert body["manifest_integrity"]["tables_checked"] == 7
 
     metrics_resp = client.get("/metrics")
     assert metrics_resp.status_code == 200

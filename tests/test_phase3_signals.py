@@ -474,17 +474,19 @@ def test_blend_orthogonal_signals_and_vol_throttling() -> None:
     )
     assert abs(corr) < 1e-6
 
-    # NVDA on d2 has neither NLP nor geo -> blended_score equals base_score_z * throttle (0.50)
+    # NVDA on d2 has neither NLP nor geo. Throttle is recorded for exposure,
+    # and is not multiplied into rank.
     nvda_d2 = blended.filter((pl.col("date") == d2) & (pl.col("ticker") == "NVDA")).row(
         0, named=True
     )
     assert nvda_d2["exposure_throttle"] == pytest.approx(0.50)
-    assert nvda_d2["blended_score"] == pytest.approx(nvda_d2["base_score_z"] * 0.50)
+    assert nvda_d2["blended_score"] == pytest.approx(nvda_d2["base_score_z"])
 
-    # Scalar throttle check
+    # Scalar throttle must not rescale ranks.
     half = blend_orthogonal_signals(base_df, vol_throttle=0.5)
     full = blend_orthogonal_signals(base_df, vol_throttle=1.0)
-    assert np.allclose(half["blended_score"].to_numpy(), full["blended_score"].to_numpy() * 0.5)
+    assert np.allclose(half["blended_score"].to_numpy(), full["blended_score"].to_numpy())
+    assert (half["exposure_throttle"] == 0.5).all()
 
 
 def test_hard_gate_3_pass_fail_boundaries() -> None:

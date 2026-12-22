@@ -259,6 +259,27 @@ class RiskSupervisor:
         else:
             self._persist_sqlite(audit_entry)
 
+    def set_operator_level(self, level: KillSwitchLevel, reason: str = "") -> KillSwitchLevel:
+        """Set the durable kill-switch level from the portal or an operator action."""
+        previous = self._level
+        self._level = level
+        self._triggered_reason = reason
+        self._triggered_at = (
+            datetime.now(UTC).isoformat() if level != KillSwitchLevel.NORMAL else None
+        )
+        self._persist(
+            {
+                "event_time": datetime.now(UTC).isoformat(),
+                "action": "operator_set",
+                "previous_level": int(previous),
+                "new_level": int(self._level),
+                "nav": self._last_nav,
+                "high_water_mark": self._high_water_mark,
+                "note": reason,
+            }
+        )
+        return self._level
+
     def get_audit_log(self) -> list[dict[str, Any]]:
         """Return the durable audit trail of kill-switch escalations and operator resets."""
         if self._use_json:
@@ -296,6 +317,7 @@ class RiskSupervisor:
     ) -> KillSwitchLevel:
         """Update NAV / HWM and monotonically escalate kill-switch level if breached."""
         prev_level = self._level
+        prev_nav = self._last_nav
         self._last_nav = float(current_nav)
         if current_nav > self._high_water_mark:
             self._high_water_mark = float(current_nav)
@@ -304,6 +326,8 @@ class RiskSupervisor:
             daily_ret = float(daily_pnl_pct)
         elif start_of_day_nav is not None and start_of_day_nav > 0.0:
             daily_ret = (current_nav - start_of_day_nav) / start_of_day_nav
+        elif prev_nav > 0.0:
+            daily_ret = (current_nav - prev_nav) / prev_nav
         else:
             daily_ret = 0.0
         self._last_daily_pnl_pct = daily_ret
@@ -516,18 +540,25 @@ class RiskSupervisor:
         max_single = max((abs(w.target_weight) for w in non_hedge), default=0.0)
 
         sector_totals: dict[str, float] = {}
-        if sector_map is not None:
+        violations: list[str] = []
+        if active_non_hedge and sector_map is None:
+            violations.append(
+                "sector_map is required for a non-flat equity book so the "
+                "20% sector cap can be checked"
+            )
+        elif sector_map is not None:
             for w in non_hedge:
                 sector = sector_map.get(w.ticker)  # type: ignore[arg-type]
                 if sector is None:
                     sector = sector_map.get(w.permaticker)  # type: ignore[arg-type]
+                if sector is None and abs(w.target_weight) > _EPS:
+                    violations.append(f"Missing sector for {w.ticker}")
+                    continue
                 if sector is not None:
                     sector_totals[str(sector)] = sector_totals.get(str(sector), 0.0) + abs(
                         w.target_weight
                     )
         max_sector = max(sector_totals.values(), default=0.0)
-
-        violations: list[str] = []
 
         # 1. Structural Stage 1 portfolio limits
         if max_single > self.settings.max_single_weight + _EPS:

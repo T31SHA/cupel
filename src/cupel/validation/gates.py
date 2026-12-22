@@ -14,6 +14,7 @@ from typing import Any
 import numpy as np
 import polars as pl
 
+from cupel.config import CupelSettings
 from cupel.data.pit_store import PITStore
 from cupel.features.cross_sectional import build_cross_sectional_features
 from cupel.models.gbdt_alpha import GBDTHyperparameters, WalkForwardGBDTEnsemble
@@ -24,6 +25,7 @@ from cupel.schemas import (
     ValidationSummary,
 )
 from cupel.validation.cpcv import (
+    CombinatorialPurgedCV,
     build_synthetic_ff5_mom_factors,
     compute_deflated_sharpe,
     compute_effective_trials,
@@ -309,6 +311,64 @@ def _standardize_score_col(preds: pl.DataFrame, raw_col: str) -> pl.DataFrame:
     )
 
 
+def cpcv_diagnostic(
+    preds: pl.DataFrame,
+    panel: pl.DataFrame,
+    *,
+    forward_horizon: int,
+) -> dict[str, float]:
+    """Record CPCV path ICs without replacing the chronological walk-forward Sharpe."""
+    purge_days = max(int(forward_horizon) + 1, 10)
+    embargo_days = 21
+    dates = sorted(preds["date"].unique().to_list())
+    if len(dates) < 6:
+        return {
+            "cpcv_n_paths": 0.0,
+            "cpcv_mean_ic": 0.0,
+            "cpcv_purge_days": float(purge_days),
+            "cpcv_embargo_days": float(embargo_days),
+        }
+    px_col = "closeadj" if "closeadj" in panel.columns else "close"
+    fwd = (
+        panel.select(["date", "permaticker", px_col])
+        .sort(["permaticker", "date"])
+        .with_columns(
+            (pl.col(px_col).shift(-1).over("permaticker") / pl.col(px_col) - 1.0).alias("fwd_ret")
+        )
+    )
+    joined = preds.select(["date", "permaticker", "score"]).join(
+        fwd.select(["date", "permaticker", "fwd_ret"]),
+        on=["date", "permaticker"],
+        how="inner",
+    )
+    cv = CombinatorialPurgedCV(
+        n_splits=6,
+        n_test_splits=2,
+        purge_days=purge_days,
+        embargo_days=embargo_days,
+    )
+    ics: list[float] = []
+    for _train_dates, test_dates in cv.split_dates(dates):
+        test_set = set(test_dates.tolist())
+        fold = joined.filter(pl.col("date").is_in(list(test_set)))
+        if fold.height < 8:
+            continue
+        score = fold["score"].to_numpy()
+        ret = fold["fwd_ret"].to_numpy()
+        mask = np.isfinite(score) & np.isfinite(ret)
+        if int(mask.sum()) < 8:
+            continue
+        if float(np.std(score[mask])) < 1e-12 or float(np.std(ret[mask])) < 1e-12:
+            continue
+        ics.append(float(np.corrcoef(score[mask], ret[mask])[0, 1]))
+    return {
+        "cpcv_n_paths": float(cv.get_n_splits()),
+        "cpcv_mean_ic": float(np.mean(ics)) if ics else 0.0,
+        "cpcv_purge_days": float(purge_days),
+        "cpcv_embargo_days": float(embargo_days),
+    }
+
+
 def run_phase1_pipeline(
     store: PITStore,
     *,
@@ -378,6 +438,7 @@ def run_phase1_pipeline(
     else:
         ledger = TrialLedger(ledger_path)
 
+    gate_settings = CupelSettings(capital_usd=capital_usd)
     primary_bt = run_panel_backtest(
         preds,
         panel,
@@ -387,41 +448,88 @@ def run_phase1_pipeline(
         rebalance_every=rebalance_every,
         spy_hedge_beta=spy_hedge_beta,
         impact_eta=impact_eta,
+        use_optimizer=True,
+        settings=gate_settings,
     )
     ledger.log_backtest(
         ensemble.model_id,
         primary_bt,
-        config={"variant": "ensemble", "top_k": top_k, "rebalance_every": rebalance_every},
+        config={
+            "variant": "ensemble_optimizer",
+            "allocator": "stage1_optimizer",
+            "rebalance_every": rebalance_every,
+        },
     )
 
-    lgbm_preds = _standardize_score_col(preds, "lgbm_pred")
-    xgb_preds = _standardize_score_col(preds, "xgb_pred")
-    alt_k_low = max(10, top_k - 10)
-    alt_k_high = top_k + 10
+    lgbm_preds = _standardize_score_col(preds, "lgbm_pred").join(
+        preds.select(["date", "permaticker", "ticker", "sector", "vol_20d", "expected_return"]),
+        on=["date", "permaticker"],
+        how="left",
+    )
+    xgb_preds = _standardize_score_col(preds, "xgb_pred").join(
+        preds.select(["date", "permaticker", "ticker", "sector", "vol_20d", "expected_return"]),
+        on=["date", "permaticker"],
+        how="left",
+    )
 
-    trial_specs: list[tuple[str, pl.DataFrame, int, int]] = [
-        ("lgbm_only", lgbm_preds, top_k, rebalance_every),
-        ("xgb_only", xgb_preds, top_k, rebalance_every),
-        ("ensemble_concentrated", preds, alt_k_low, rebalance_every),
-        ("ensemble_broad", preds, alt_k_high, rebalance_every),
-        ("ensemble_biweekly", preds, top_k, max(rebalance_every * 2, 10)),
+    # Independent model trials for N_eff/PBO. Equal-weight is a research diagnostic only.
+    trial_specs: list[tuple[str, pl.DataFrame, bool]] = [
+        ("lgbm_only", lgbm_preds, True),
+        ("xgb_only", xgb_preds, True),
+        ("ensemble_equal_weight_research", preds, False),
     ]
-    for name, p_df, k_val, reb_val in trial_specs:
+    for name, p_df, optimized in trial_specs:
         bt = run_panel_backtest(
             p_df,
             panel,
             spy_prices=spy_prices,
             capital_usd=capital_usd,
-            top_k=k_val,
-            rebalance_every=reb_val,
+            top_k=top_k,
+            rebalance_every=rebalance_every,
             spy_hedge_beta=spy_hedge_beta,
             impact_eta=impact_eta,
+            use_optimizer=optimized,
+            settings=gate_settings,
         )
         ledger.log_backtest(
             name,
             bt,
-            config={"variant": name, "top_k": k_val, "rebalance_every": reb_val},
+            config={
+                "variant": name,
+                "allocator": "stage1_optimizer" if optimized else "equal_weight",
+            },
         )
+
+    # Independent seed trial: same features, different model seed, same Stage 1 allocator.
+    seed_ensemble = WalkForwardGBDTEnsemble(
+        model_id="gbdt_ensemble_seed_alt",
+        forward_horizon=forward_horizon,
+        params=GBDTHyperparameters(n_estimators=n_estimators, random_state=seed + 17),
+    )
+    seed_preds = seed_ensemble.fit_predict_walk_forward(
+        features,
+        min_train_days=min_train_days,
+        step_days=step_days,
+        vault_start_date=vault_start_date,
+        include_vault=False,
+    )
+    seed_bt = run_panel_backtest(
+        seed_preds,
+        panel,
+        spy_prices=spy_prices,
+        capital_usd=capital_usd,
+        top_k=top_k,
+        rebalance_every=rebalance_every,
+        spy_hedge_beta=spy_hedge_beta,
+        impact_eta=impact_eta,
+        use_optimizer=True,
+        settings=gate_settings,
+    )
+    ledger.log_backtest(
+        "ensemble_alt_seed",
+        seed_bt,
+        config={"variant": "ensemble_alt_seed", "seed": seed + 17, "allocator": "stage1_optimizer"},
+    )
 
     trial_matrix = ledger.get_returns_matrix()
     n_eff = compute_effective_trials(trial_matrix)
@@ -450,5 +558,46 @@ def run_phase1_pipeline(
         max_pbo=max_pbo,
         min_ff5_tstat=min_ff5_tstat,
     )
+    cpcv_metrics = cpcv_diagnostic(preds, panel, forward_horizon=forward_horizon)
+    gate_result = gate_result.model_copy(
+        update={"metrics": {**gate_result.metrics, **cpcv_metrics}}
+    )
+
+    vault_note = ""
+    if vault_start_date is not None:
+        vault_preds = ensemble.fit_predict_walk_forward(
+            features,
+            min_train_days=min_train_days,
+            step_days=step_days,
+            vault_start_date=vault_start_date,
+            include_vault=True,
+        ).filter(pl.col("date") >= vault_start_date)
+        if vault_preds.height > 0:
+            vault_bt = run_panel_backtest(
+                vault_preds,
+                panel,
+                spy_prices=spy_prices,
+                capital_usd=capital_usd,
+                top_k=top_k,
+                rebalance_every=rebalance_every,
+                spy_hedge_beta=spy_hedge_beta,
+                impact_eta=impact_eta,
+                use_optimizer=True,
+                settings=gate_settings,
+            )
+            vault_note = (
+                f" Vault evaluated once from {vault_start_date.isoformat()}: "
+                f"net_sharpe={vault_bt.net_sharpe:.3f}."
+            )
+            gate_result = gate_result.model_copy(
+                update={
+                    "metrics": {
+                        **gate_result.metrics,
+                        "vault_net_sharpe": float(vault_bt.net_sharpe),
+                    },
+                    "details": gate_result.details + vault_note,
+                }
+            )
+
     summary = provisional.model_copy(update={"gate_passed": gate_result.passed})
     return summary, gate_result

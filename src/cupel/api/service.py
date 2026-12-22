@@ -18,6 +18,8 @@ from cupel.api.metrics import CupelMetrics, create_metrics_registry
 from cupel.config import CupelSettings
 from cupel.data.pit_store import PITStore
 from cupel.data.quality import run_pit_qa
+from cupel.portfolio.risk import KillSwitchLevel as SupervisorLevel
+from cupel.portfolio.risk import RiskSupervisor
 from cupel.schemas import AlphaPrediction, GateCheckResult, PortfolioWeight, ValidationSummary
 
 KillSwitchLevel = Literal["none", "soft", "hard", "daily_kill"]
@@ -127,18 +129,33 @@ class CupelPortalService:
             "qa": qa.model_dump(mode="json"),
         }
 
+    def _supervisor(self) -> RiskSupervisor:
+        return RiskSupervisor(
+            settings=self.settings,
+            state_path=self.settings.artifacts_dir / "risk_supervisor_state.sqlite",
+            initial_nav=self.settings.capital_usd,
+        )
+
     def get_kill_switch_state(self) -> KillSwitchState:
-        if not self.kill_switch_path.exists():
-            return KillSwitchState(
-                level="none",
-                active=False,
-                reason="",
-                triggered_by="system",
-                nav_usd=self.settings.capital_usd,
-                drawdown=0.0,
-            )
-        raw = self.kill_switch_path.read_text(encoding="utf-8")
-        return KillSwitchState.model_validate_json(raw)
+        supervisor = self._supervisor()
+        triggered_by = "system"
+        if self.kill_switch_path.exists():
+            try:
+                projected = KillSwitchState.model_validate_json(
+                    self.kill_switch_path.read_text(encoding="utf-8")
+                )
+                triggered_by = projected.triggered_by
+            except Exception:
+                triggered_by = "system"
+        level = supervisor.level.to_schema_literal()
+        return KillSwitchState(
+            level=level,
+            active=level != "none",
+            reason=supervisor.triggered_reason,
+            triggered_by=triggered_by,
+            nav_usd=max(supervisor.last_nav, 0.0),
+            drawdown=min(0.0, supervisor.current_drawdown_pct),
+        )
 
     def get_risk_status(self) -> dict[str, Any]:
         state = self.get_kill_switch_state()
@@ -170,6 +187,10 @@ class CupelPortalService:
         drawdown: float | None = None,
     ) -> dict[str, Any]:
         prev = self.get_kill_switch_state()
+        supervisor = self._supervisor()
+        if nav_usd is not None:
+            supervisor.update_portfolio_state(float(nav_usd))
+        supervisor.set_operator_level(SupervisorLevel.from_schema_literal(level), reason=reason)
         state = KillSwitchState(
             level=level,
             active=level != "none",
@@ -309,12 +330,12 @@ class CupelPortalService:
         )
         gate_2 = self._summarize_saved_gate(
             "gate_2",
-            "Hard Gate 2: Portfolio Construction & Risk",
+            "Hard Gate 2: Paper/Shadow Execution Slippage Parity",
             ("gate2_report.json", "portfolio_gate.json", "phase2_gate.json"),
         )
         gate_3 = self._summarize_saved_gate(
             "gate_3",
-            "Hard Gate 3: Paper/Shadow Execution & OMS",
+            "Hard Gate 3: Alternative Data Signal Lift",
             ("gate3_report.json", "execution_gate.json", "phase3_gate.json"),
         )
 

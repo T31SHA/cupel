@@ -105,6 +105,7 @@ class PaperBrokerAdapter(BrokerAdapter):
         else:
             self._conn = sqlite3.connect(":memory:")
         self._init_ledger()
+        self._restore_from_ledger(initial_cash)
 
     @property
     def connected(self) -> bool:
@@ -138,6 +139,42 @@ class PaperBrokerAdapter(BrokerAdapter):
             """
         )
         self._conn.commit()
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ledger_meta (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+            """
+        )
+        self._conn.execute(
+            "INSERT OR IGNORE INTO ledger_meta (key, value) VALUES ('initial_cash', ?)",
+            (str(self._cash),),
+        )
+        self._conn.commit()
+
+    def _restore_from_ledger(self, initial_cash: float) -> None:
+        """Rebuild cash and positions by replaying persisted fills."""
+        row = self._conn.execute(
+            "SELECT value FROM ledger_meta WHERE key = 'initial_cash'"
+        ).fetchone()
+        cash = float(row[0]) if row is not None else float(initial_cash)
+        positions: dict[str, float] = {}
+        for fill in self.get_fill_history():
+            if fill.status not in ("filled", "partial") or fill.quantity <= 0.0:
+                continue
+            signed = fill.quantity if fill.side == "buy" else -fill.quantity
+            new_qty = positions.get(fill.ticker, 0.0) + signed
+            if abs(new_qty) < 1e-9:
+                positions.pop(fill.ticker, None)
+            else:
+                positions[fill.ticker] = round(new_qty, 8)
+            if fill.side == "buy":
+                cash -= fill.quantity * fill.fill_price + fill.commission_usd
+            else:
+                cash += fill.quantity * fill.fill_price - fill.commission_usd
+        self._cash = float(cash)
+        self._positions = positions
 
     def set_market_prices(
         self,

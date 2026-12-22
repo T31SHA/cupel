@@ -16,12 +16,14 @@ from cupel.data.pit_store import (
 )
 from cupel.schemas import (
     ACTION_COLUMNS,
+    EVENT_COLUMNS,
     FUNDAMENTAL_COLUMNS,
     HEDGE_TICKER,
     MACRO_COLUMNS,
     PRICE_COLUMNS,
     SP500_COLUMNS,
     TABLE_ACTIONS,
+    TABLE_EVENTS,
     TABLE_FUNDAMENTALS,
     TABLE_MACRO,
     TABLE_PRICES,
@@ -201,6 +203,7 @@ def generate_synthetic_pit_lake(
     tickers_rows: list[dict[str, object]] = []
     sp500_rows: list[dict[str, object]] = []
     action_rows: list[dict[str, object]] = []
+    event_rows: list[dict[str, object]] = []
     price_frames: list[pl.DataFrame] = []
     fund_rows: list[dict[str, object]] = []
 
@@ -332,6 +335,7 @@ def generate_synthetic_pit_lake(
             )
         )
 
+        # Listing snapshot: delist status and lastpricedate are unknown at inception.
         tickers_rows.append(
             {
                 "permaticker": perm,
@@ -340,13 +344,52 @@ def generate_synthetic_pit_lake(
                 "sector": sector,
                 "industry": industry,
                 "category": "Domestic Common Stock",
-                "isdelisted": is_delisted,
+                "isdelisted": False,
                 "firstpricedate": dates[0],
-                "lastpricedate": dates[delist_idx],
+                "lastpricedate": None,
                 "event_time": start_ts_utc,
                 "available_time": start_ts_utc,
             }
         )
+        if is_delisted:
+            delist_ts = decision_ts_list[delist_idx]
+            tickers_rows.append(
+                {
+                    "permaticker": perm,
+                    "ticker": ticker,
+                    "name": f"Cupel Synthetic {sector} Corp {i + 1}",
+                    "sector": sector,
+                    "industry": industry,
+                    "category": "Domestic Common Stock",
+                    "isdelisted": True,
+                    "firstpricedate": dates[0],
+                    "lastpricedate": dates[delist_idx],
+                    "event_time": delist_ts,
+                    "available_time": delist_ts,
+                }
+            )
+
+        # Historical 8-K fixtures: one filing about every quarter, visible T+1 open.
+        for ev_idx in range(40, n_active - 2, 63):
+            filing_date = dates[ev_idx]
+            positive = (i + ev_idx) % 2 == 0
+            event_rows.append(
+                {
+                    "permaticker": perm,
+                    "ticker": ticker,
+                    "date": filing_date,
+                    "eventcodes": "2.02" if positive else "8.01",
+                    "event_text": (
+                        "Item 2.02: Strong quarterly revenue growth beat consensus "
+                        "and raised guidance."
+                        if positive
+                        else "Item 8.01: Company reaffirmed full-year margin outlook "
+                        "with steady demand."
+                    ),
+                    "event_time": decision_ts_list[ev_idx],
+                    "available_time": next_trading_day_open_utc(filing_date),
+                }
+            )
 
         # Quarterly ARQ fundamentals with 25-45 day reporting lags + restatements on subset
         base_shares = float(base_shares_all[i])
@@ -498,7 +541,7 @@ def generate_synthetic_pit_lake(
                 "category": "ETF",
                 "isdelisted": False,
                 "firstpricedate": dates[0],
-                "lastpricedate": dates[-1],
+                "lastpricedate": None,
                 "event_time": start_ts_utc,
                 "available_time": start_ts_utc,
             }
@@ -663,7 +706,19 @@ def generate_synthetic_pit_lake(
             ]
         )
         .select(list(TICKER_COLUMNS))
-        .sort("permaticker")
+        .sort(["permaticker", "available_time"])
+    )
+    events_all = (
+        pl.DataFrame(event_rows)
+        .with_columns(
+            [
+                pl.col("date").cast(pl.Date),
+                pl.col("event_time").dt.cast_time_unit("us").dt.convert_time_zone("UTC"),
+                pl.col("available_time").dt.cast_time_unit("us").dt.convert_time_zone("UTC"),
+            ]
+        )
+        .select(list(EVENT_COLUMNS))
+        .sort(["date", "permaticker"])
     )
     monthly_macro_df = (
         pl.DataFrame(macro_rows)
@@ -689,4 +744,5 @@ def generate_synthetic_pit_lake(
     store.write_table(TABLE_PRICES, prices_all)
     store.write_table(TABLE_FUNDAMENTALS, funds_all)
     store.write_table(TABLE_MACRO, macro_all)
+    store.write_table(TABLE_EVENTS, events_all)
     return store

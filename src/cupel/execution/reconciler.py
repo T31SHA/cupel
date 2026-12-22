@@ -203,6 +203,8 @@ class ExecutionReconciler:
         """Execute a full risk-gated rebalance cycle through `RiskSupervisor` & `BrokerAdapter`."""
         nav_before = self.broker.get_account_nav()
         current_positions = self.broker.get_positions()
+        if start_of_day_nav is None and daily_pnl_pct is None:
+            start_of_day_nav = float(self.risk_supervisor.last_nav)
 
         current_weights: dict[str, float] = {}
         for ticker, shares in current_positions.items():

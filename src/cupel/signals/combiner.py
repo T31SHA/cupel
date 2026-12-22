@@ -95,8 +95,8 @@ def blend_orthogonal_signals(
          so auxiliary signals contribute genuinely independent alpha.
       3. Renormalize active weights per row when an auxiliary signal is unavailable for a ticker,
          preventing missing Track B / 8-K coverage from diluting base alpha toward zero.
-      4. Multiply the blended signal by `exposure_throttle` (from `TemporalVolForecaster` or
-         a scalar).
+      4. Record `exposure_throttle` for the allocator to scale gross exposure after ranking.
+         The throttle is not multiplied into scores, so a date-level scalar cannot freeze ranks.
     """
     if len(weights) != 3:
         raise ValueError(f"Expected 3 weights (base, nlp, geo); got {weights!r}")
@@ -188,7 +188,7 @@ def blend_orthogonal_signals(
     )
     blended = (
         pl.when(total_w > 0.0)
-        .then((raw_blend / total_w) * pl.col("exposure_throttle"))
+        .then(raw_blend / total_w)
         .otherwise(0.0)
     )
 
