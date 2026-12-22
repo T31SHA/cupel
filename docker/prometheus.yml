@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: "cupel-api"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["cupel-api:8000"]
+        labels:
+          service: "cupel-portal"
+          phase: "phase4"
